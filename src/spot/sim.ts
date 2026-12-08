@@ -1,6 +1,7 @@
 import { HARD_CHANGES, dealSpot, PANEL_BOTTOM, PANEL_H, PANEL_TOP, PANEL_W, PANEL_X, SPOT_LEVELS, type SpotDiff, type SpotLevel } from "./scenes";
 
 export type SpotPhase = "playing" | "paused" | "clear" | "done";
+export type SpotSet = "all" | "hard" | "christmas";
 
 export type SpotInput = {
   tap: boolean;
@@ -26,6 +27,7 @@ export type SpotState = {
   levels: SpotLevel[];
   reshuffle: boolean;
   hard: boolean;
+  set: SpotSet;
 };
 
 const CLEAR_BONUS = 250;
@@ -52,13 +54,17 @@ export function createSpot(levelIndex = 0, score = 0, levels: SpotLevel[] = SPOT
     levels: list,
     reshuffle: false,
     hard: false,
+    set: "all",
   };
 }
 
-export function startSpot(seed = 1 + Math.floor(Math.random() * 2147483646), hard = false): SpotState {
-  const state = createSpot(0, 0, dealSpot(seed, hard ? HARD_CHANGES : 0));
+export function startSpot(seed = 1 + Math.floor(Math.random() * 2147483646), mode: boolean | SpotSet = false): SpotState {
+  const set: SpotSet = mode === true ? "hard" : mode === false ? "all" : mode;
+  const filter = set === "christmas" ? "christmas" : set === "hard" ? HARD_CHANGES : 0;
+  const state = createSpot(0, 0, dealSpot(seed, filter));
   state.reshuffle = true;
-  state.hard = hard;
+  state.hard = set === "hard";
+  state.set = set;
   return state;
 }
 
@@ -133,7 +139,7 @@ export function tickSpot(state: SpotState, input: SpotInput, dt: number): SpotSt
 }
 
 export function advanceSpot(state: SpotState): SpotState {
-  if (state.phase === "done") return state.reshuffle ? startSpot(undefined, state.hard) : createSpot(0, 0);
+  if (state.phase === "done") return state.reshuffle ? startSpot(undefined, state.set) : createSpot(0, 0);
   if (state.phase !== "clear") return state;
   if (state.levelIndex >= state.levels.length - 1) {
     const done = structuredClone(state);
@@ -145,5 +151,6 @@ export function advanceSpot(state: SpotState): SpotState {
   const next = createSpot(state.levelIndex + 1, state.score, state.levels);
   next.reshuffle = state.reshuffle;
   next.hard = state.hard;
+  next.set = state.set;
   return next;
 }

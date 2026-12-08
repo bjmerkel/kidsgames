@@ -30,7 +30,7 @@ import { drawWaddle } from "./waddle/draw";
 import { ICE_LEVELS } from "./waddle/mazes";
 import { advanceWaddle, blankWaddleInput, createWaddle, tickWaddle, type WaddleInput, type WaddleState } from "./waddle/sim";
 import { drawSpot, drawSpotPick } from "./spot/draw";
-import { advanceSpot, blankSpotInput, startSpot, tickSpot, type SpotInput, type SpotState } from "./spot/sim";
+import { advanceSpot, blankSpotInput, startSpot, tickSpot, type SpotInput, type SpotSet, type SpotState } from "./spot/sim";
 import { drawTide } from "./tide/draw";
 import { TIDE_SPOTS } from "./tide/pads";
 import { tideFingerCommand } from "./tide/touch";
@@ -158,6 +158,7 @@ const spotSection = document.querySelector<HTMLElement>("#spot");
 const spotHeading = document.querySelector<HTMLElement>("#spot-heading");
 const spotAll = document.querySelector<HTMLButtonElement>("#spot-all");
 const spotHard = document.querySelector<HTMLButtonElement>("#spot-hard");
+const spotChristmas = document.querySelector<HTMLButtonElement>("#spot-christmas");
 const spotNext = document.querySelector<HTMLButtonElement>("#spot-next");
 const spotPad = document.querySelector<HTMLElement>("#spot-pad");
 const tideCanvas = document.querySelector<HTMLCanvasElement>("#tide-canvas");
@@ -707,8 +708,8 @@ function openSpot(): void {
   syncSpotChrome();
 }
 
-function beginSpot(hard: boolean): void {
-  spotState = startSpot(undefined, hard);
+function beginSpot(set: SpotSet): void {
+  spotState = startSpot(undefined, set);
   spotAcc = 0;
   spotEdge = blankSpotInput();
   spotTouch.clear();
@@ -721,6 +722,7 @@ function syncSpotChrome(): void {
   if (spotPad) spotPad.hidden = live;
   if (spotAll) spotAll.hidden = !showSets;
   if (spotHard) spotHard.hidden = !showSets;
+  if (spotChristmas) spotChristmas.hidden = !showSets;
   if (!spotState) {
     if (spotHeading) spotHeading.textContent = "Silk Spot";
     if (spotNext) spotNext.hidden = true;
@@ -1184,11 +1186,15 @@ waddleNext?.addEventListener("pointerdown", (event) => {
 });
 spotAll?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
-  beginSpot(false);
+  beginSpot("all");
 });
 spotHard?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
-  beginSpot(true);
+  beginSpot("hard");
+});
+spotChristmas?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  beginSpot("christmas");
 });
 spotNext?.addEventListener("pointerdown", (event) => {
   event.preventDefault();

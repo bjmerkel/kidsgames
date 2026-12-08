@@ -13,11 +13,13 @@ export type SpotDiff = {
 };
 
 export type SpotSky = "day" | "dusk" | "night";
+export type SpotTheme = "christmas";
 
 export type SpotLevel = {
   name: string;
   blurb: string;
   sky: SpotSky;
+  theme?: SpotTheme;
   hero: { x: number; y: number; face: number };
   diffs: SpotDiff[];
 };
@@ -353,6 +355,74 @@ export const SPOT_LEVELS: SpotLevel[] = [
       { id: "cat", x: 58, y: 220, r: R },
     ],
   }),
+  level({
+    name: "Snowy Rooftop",
+    sky: "day",
+    theme: "christmas",
+    hero: { x: 240, y: 174, face: 1 },
+    diffs: [
+      { id: "tree", x: 76, y: 220, r: R },
+      { id: "gift", x: 368, y: 226, r: R },
+      { id: "snowflake", x: 186, y: 52, r: R },
+      { id: "wreath", x: 356, y: 132, r: R },
+    ],
+  }),
+  level({
+    name: "Cocoa Porch",
+    sky: "dusk",
+    theme: "christmas",
+    hero: { x: 200, y: 174, face: -1 },
+    diffs: [
+      { id: "snowman", x: 84, y: 222, r: R },
+      { id: "gift", x: 344, y: 226, r: R },
+      { id: "stocking", x: 96, y: 128, r: R },
+      { id: "candycane", x: 386, y: 146, r: R },
+      { id: "snowflake", x: 256, y: 48, r: R },
+    ],
+  }),
+  level({
+    name: "Tinsel Alley",
+    sky: "dusk",
+    theme: "christmas",
+    hero: { x: 246, y: 162, face: 1 },
+    diffs: [
+      { id: "tree", x: 74, y: 222, r: R },
+      { id: "gift", x: 190, y: 228, r: R },
+      { id: "wreath", x: 82, y: 126, r: R },
+      { id: "stocking", x: 356, y: 136, r: R },
+      { id: "bell", x: 266, y: 108, r: R },
+      { id: "snowflake", x: 400, y: 52, r: R },
+    ],
+  }),
+  level({
+    name: "Sleigh Sky",
+    sky: "night",
+    theme: "christmas",
+    hero: { x: 214, y: 176, face: 1 },
+    diffs: [
+      { id: "sleigh", x: 366, y: 52, r: R },
+      { id: "snowflake", x: 88, y: 50, r: R },
+      { id: "snowflake2", x: 220, y: 46, r: R },
+      { id: "star", x: 152, y: 98, r: R },
+      { id: "tree", x: 84, y: 222, r: R },
+      { id: "snowman", x: 378, y: 220, r: R },
+    ],
+  }),
+  level({
+    name: "Christmas Eve",
+    sky: "night",
+    theme: "christmas",
+    hero: { x: 242, y: 172, face: -1 },
+    diffs: [
+      { id: "sleigh", x: 372, y: 48, r: R },
+      { id: "snowflake", x: 84, y: 48, r: R },
+      { id: "wreath", x: 82, y: 134, r: R },
+      { id: "candycane", x: 376, y: 140, r: R },
+      { id: "tree", x: 76, y: 224, r: R },
+      { id: "gift", x: 196, y: 228, r: R },
+      { id: "snowman", x: 340, y: 224, r: R },
+    ],
+  }),
 ];
 
 export function spotLevel(index: number): SpotLevel {
@@ -360,8 +430,8 @@ export function spotLevel(index: number): SpotLevel {
   return SPOT_LEVELS[safe];
 }
 
-const SKY = new Set(["balloon", "bird", "star", "moon", "cloud", "kite", "butterfly", "smoke"]);
-const GROUND = new Set(["flower", "puddle", "cat", "snack", "acorn"]);
+const SKY = new Set(["balloon", "bird", "star", "moon", "cloud", "kite", "butterfly", "smoke", "snowflake", "sleigh"]);
+const GROUND = new Set(["flower", "puddle", "cat", "snack", "acorn", "tree", "gift", "snowman"]);
 
 function rng(seed: number): () => number {
   let state = (seed >>> 0) || 1;
@@ -421,11 +491,15 @@ function layoutDiffs(diffs: SpotDiff[], random: () => number): SpotDiff[] {
 
 export const HARD_CHANGES = 8;
 
-export function dealSpot(seed: number, minChanges = 0): SpotLevel[] {
+export function dealSpot(seed: number, filter: number | "christmas" = 0): SpotLevel[] {
   const random = rng(seed);
   const groups = new Map<number, SpotLevel[]>();
   for (const picture of SPOT_LEVELS) {
-    if (picture.diffs.length < minChanges) continue;
+    if (filter === "christmas") {
+      if (picture.theme !== "christmas") continue;
+    } else if (picture.diffs.length < filter) {
+      continue;
+    }
     const group = groups.get(picture.diffs.length) ?? [];
     group.push(picture);
     groups.set(picture.diffs.length, group);
