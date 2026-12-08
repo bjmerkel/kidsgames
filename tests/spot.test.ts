@@ -9,7 +9,7 @@ function tap(state: ReturnType<typeof createSpot>, x: number, y: number) {
 }
 
 describe("silk spot", () => {
-  it("has twenty-five pictures and separated changes", () => {
+  it("has thirty pictures including five Christmas ones and separated changes", () => {
     expect(SPOT_LEVELS.map((level) => level.name)).toEqual([
       "Rooftop Morning",
       "Park Swing",
@@ -36,8 +36,20 @@ describe("silk spot", () => {
       "Class Garden",
       "Field Day",
       "Observatory",
+      "Snowy Rooftop",
+      "Cocoa Porch",
+      "Tinsel Alley",
+      "Sleigh Sky",
+      "Christmas Eve",
     ]);
-    expect(SPOT_LEVELS.map((level) => level.diffs.length)).toEqual([3, 4, 5, 5, 6, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 8, 8, 8]);
+    expect(SPOT_LEVELS.map((level) => level.diffs.length)).toEqual([3, 4, 5, 5, 6, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7, 8, 8, 8, 8, 8, 4, 5, 6, 6, 7]);
+    expect(SPOT_LEVELS.filter((level) => level.theme === "christmas").map((level) => level.name)).toEqual([
+      "Snowy Rooftop",
+      "Cocoa Porch",
+      "Tinsel Alley",
+      "Sleigh Sky",
+      "Christmas Eve",
+    ]);
     expect(SPOT_LEVELS.filter((level) => level.sky === "night").map((level) => level.name)).toEqual([
       "Night Windows",
       "Moon Nest",
@@ -47,6 +59,8 @@ describe("silk spot", () => {
       "Nest Party",
       "Planetarium",
       "Observatory",
+      "Sleigh Sky",
+      "Christmas Eve",
     ]);
     for (const level of SPOT_LEVELS) {
       expect(level.blurb).toBe(`Find ${level.diffs.length} changes.`);
@@ -221,6 +235,44 @@ describe("silk spot", () => {
     const seed = 1 + Math.floor(0.2 * 2147483646);
     expect(again.hard).toBe(true);
     expect(again.levels.map((level) => level.name)).toEqual(dealSpot(seed, 8).map((level) => level.name));
+  });
+
+  it("can play the five Christmas levels as their own set", () => {
+    const christmas = startSpot(11, "christmas");
+    expect(christmas.set).toBe("christmas");
+    expect(christmas.hard).toBe(false);
+    expect(christmas.levels).toHaveLength(5);
+    expect(christmas.levels.every((level) => level.theme === "christmas")).toBe(true);
+    expect(christmas.levels.map((level) => level.name).sort()).toEqual([
+      "Christmas Eve",
+      "Cocoa Porch",
+      "Sleigh Sky",
+      "Snowy Rooftop",
+      "Tinsel Alley",
+    ]);
+    const counts = christmas.levels.map((level) => level.diffs.length);
+    expect(counts).toEqual([...counts].sort((a, b) => a - b));
+
+    let state = christmas;
+    for (const diff of state.diffs) state = tap(state, PANEL_X + diff.x, PANEL_TOP + diff.y);
+    state = advanceSpot(state);
+    expect(state.set).toBe("christmas");
+    expect(state.levelIndex).toBe(1);
+    expect(state.levels).toHaveLength(5);
+
+    const last = startSpot(11, "christmas");
+    last.levelIndex = last.levels.length - 1;
+    last.phase = "clear";
+    const done = advanceSpot(last);
+    expect(done.phase).toBe("done");
+    expect(done.set).toBe("christmas");
+    expect(done.toast).toBe("You finished all 5 levels.");
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.35);
+    const again = advanceSpot(done);
+    random.mockRestore();
+    const seed = 1 + Math.floor(0.35 * 2147483646);
+    expect(again.set).toBe("christmas");
+    expect(again.levels.map((level) => level.name)).toEqual(dealSpot(seed, "christmas").map((level) => level.name));
   });
 
   it("pauses and maps both pictures", () => {

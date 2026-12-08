@@ -568,9 +568,15 @@ button:focus-visible {
 }
 
 #spot-all,
+#spot-christmas,
 #spot-hard,
 #spot-next {
   grid-column: 1 / -1;
+}
+
+#spot-christmas {
+  background: #2f7d47;
+  color: #fffdf8;
 }
 
 #spot-hard,
