@@ -159,6 +159,7 @@ button:focus-visible {
 #pattern,
 #tide,
 #escape,
+#hangman,
 #settings {
   flex: 1 1 auto;
   width: 100%;
@@ -184,6 +185,7 @@ button:focus-visible {
 #pattern[hidden],
 #tide[hidden],
 #escape[hidden],
+#hangman[hidden],
 #settings[hidden],
 #race-picker[hidden],
 #race-pad[hidden],
@@ -227,7 +229,10 @@ button:focus-visible {
 #tide-pad button[hidden],
 #escape-next[hidden],
 #escape-pad[hidden],
-#escape-pad button[hidden] {
+#escape-pad button[hidden],
+#hangman-next[hidden],
+#hangman-pad[hidden],
+#hangman-pad button[hidden] {
   display: none !important;
 }
 
@@ -601,7 +606,8 @@ button:focus-visible {
 
 #pattern-board,
 #tide-board,
-#escape-board {
+#escape-board,
+#hangman-board {
   flex: 1 1 auto;
   min-height: 0;
   width: min(480px, 100%);
@@ -613,7 +619,8 @@ button:focus-visible {
 
 #pattern-stage,
 #tide-stage,
-#escape-stage {
+#escape-stage,
+#hangman-stage {
   flex: 1 1 auto;
   width: 100%;
   min-height: 0;
@@ -624,7 +631,8 @@ button:focus-visible {
 
 #pattern-pad,
 #tide-pad,
-#escape-pad {
+#escape-pad,
+#hangman-pad {
   width: 100%;
   display: grid;
   gap: 8px;
@@ -632,7 +640,8 @@ button:focus-visible {
 
 #pattern-next,
 #tide-next,
-#escape-next {
+#escape-next,
+#hangman-next {
   background: #f2c14e;
 }
 
@@ -1153,7 +1162,8 @@ button:focus-visible {
 
   #pattern-board,
 #tide-board,
-#escape-board {
+#escape-board,
+#hangman-board {
     width: 100%;
     flex-direction: row;
     justify-content: center;
@@ -1163,7 +1173,8 @@ button:focus-visible {
 
   #pattern-stage,
 #tide-stage,
-#escape-stage {
+#escape-stage,
+#hangman-stage {
     width: auto;
     height: 100%;
     flex: 0 1 auto;
@@ -1174,7 +1185,8 @@ button:focus-visible {
 
   #pattern-pad,
 #tide-pad,
-#escape-pad {
+#escape-pad,
+#hangman-pad {
     width: min(220px, 34vw);
     align-self: flex-end;
   }

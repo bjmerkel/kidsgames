@@ -13,6 +13,10 @@
     <section id="menu">
       <p class="emery">Emery is awesome</p>
       <h1>Kids Games</h1>
+      <button type="button" id="play-hangman" class="game-card">
+        Hangman
+        <small>Easy for 4th grade, Medium for 5th, Hard for 6th.</small>
+      </button>
       <button type="button" id="play-escape" class="game-card">
         Escape Room
         <small>Five rooms. Each lock is harder.</small>
@@ -262,6 +266,20 @@
         </div>
         <div id="tide-pad">
           <button type="button" id="tide-next" hidden>Play again</button>
+        </div>
+      </div>
+    </section>
+    <section id="hangman" hidden>
+      <header class="slim-head">
+        <button type="button" id="hangman-games">Games</button>
+        <p id="hangman-heading">Hangman</p>
+      </header>
+      <div id="hangman-board">
+        <div id="hangman-stage">
+          <canvas id="hangman-canvas" width="480" height="720" aria-label="Hangman"></canvas>
+        </div>
+        <div id="hangman-pad">
+          <button type="button" id="hangman-next" hidden>Next word</button>
         </div>
       </div>
     </section>
