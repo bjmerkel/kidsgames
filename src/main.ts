@@ -43,6 +43,9 @@ import { advancePattern, blankPatternInput, startPattern, tickPattern, type Patt
 import { drawEscape } from "./escape/draw";
 import { ESCAPE_ROOMS } from "./escape/rooms";
 import { advanceEscape, blankEscapeInput, createEscape, tickEscape, type EscapeInput, type EscapeState } from "./escape/sim";
+import { drawHangman } from "./hangman/draw";
+import { difficultyMeta, hitHangman } from "./hangman/words";
+import { advanceHangman, blankHangmanInput, startHangman, tickHangman, type HangmanInput, type HangmanState } from "./hangman/sim";
 import { drawBurst } from "./burst/draw";
 import { BURST_LEVELS } from "./burst/levels";
 import { advanceBurst, blankBurstInput, createBurst, tickBurst, type BurstInput, type BurstState } from "./burst/sim";
@@ -190,6 +193,17 @@ const escapeSection = document.querySelector<HTMLElement>("#escape");
 const escapeHeading = document.querySelector<HTMLElement>("#escape-heading");
 const escapeNext = document.querySelector<HTMLButtonElement>("#escape-next");
 const escapePad = document.querySelector<HTMLElement>("#escape-pad");
+const hangmanCanvas = document.querySelector<HTMLCanvasElement>("#hangman-canvas");
+if (!hangmanCanvas) throw new Error("missing hangman canvas");
+const hangmanSurface: HTMLCanvasElement = hangmanCanvas;
+const hangmanContext = hangmanCanvas.getContext("2d");
+if (!hangmanContext) throw new Error("missing hangman context");
+const hangmanGfx: CanvasRenderingContext2D = hangmanContext;
+const hangmanStage = document.querySelector<HTMLElement>("#hangman-stage");
+const hangmanSection = document.querySelector<HTMLElement>("#hangman");
+const hangmanHeading = document.querySelector<HTMLElement>("#hangman-heading");
+const hangmanNext = document.querySelector<HTMLButtonElement>("#hangman-next");
+const hangmanPad = document.querySelector<HTMLElement>("#hangman-pad");
 const burstCanvas = document.querySelector<HTMLCanvasElement>("#burst-canvas");
 if (!burstCanvas) throw new Error("missing burst canvas");
 const burstSurface: HTMLCanvasElement = burstCanvas;
@@ -239,7 +253,7 @@ let cam = cameraTop(state.crab.y, state.level.height, VIEW_H);
 let last = performance.now();
 let acc = 0;
 
-type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "settings";
+type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "settings";
 let mode: Mode = "menu";
 let raceScreen: "select" | "play" = "select";
 let selectedId = "woody";
@@ -279,6 +293,9 @@ let patternState: PatternState | null = null;
 let escapeState: EscapeState | null = null;
 let escapeAcc = 0;
 let escapeQueue: EscapeInput[] = [];
+let hangmanState: HangmanState | null = null;
+let hangmanAcc = 0;
+let hangmanQueue: HangmanInput[] = [];
 let patternAcc = 0;
 let patternEdge = blankPatternInput();
 let burstState: BurstState | null = null;
@@ -377,6 +394,7 @@ function fit(): void {
   fitBox(spotStage, spotSurface);
   fitBox(patternStage, patternSurface);
   fitBox(escapeStage, escapeSurface);
+  fitBox(hangmanStage, hangmanSurface);
   fitBox(tideStage, tideSurface);
   fitBox(burstStage, burstSurface);
   fitBox(huntStage, huntSurface);
@@ -397,6 +415,7 @@ if (waddleStage) new ResizeObserver(() => fitBox(waddleStage, waddleSurface)).ob
 if (spotStage) new ResizeObserver(() => fitBox(spotStage, spotSurface)).observe(spotStage);
 if (patternStage) new ResizeObserver(() => fitBox(patternStage, patternSurface)).observe(patternStage);
 if (escapeStage) new ResizeObserver(() => fitBox(escapeStage, escapeSurface)).observe(escapeStage);
+if (hangmanStage) new ResizeObserver(() => fitBox(hangmanStage, hangmanSurface)).observe(hangmanStage);
 if (tideStage) new ResizeObserver(() => fitBox(tideStage, tideSurface)).observe(tideStage);
 if (burstStage) new ResizeObserver(() => fitBox(burstStage, burstSurface)).observe(burstStage);
 if (huntStage) new ResizeObserver(() => fitBox(huntStage, huntSurface)).observe(huntStage);
@@ -415,6 +434,7 @@ function show(next: Mode): void {
   if (spotSection) spotSection.hidden = next !== "spot";
   if (patternSection) patternSection.hidden = next !== "pattern";
   if (escapeSection) escapeSection.hidden = next !== "escape";
+  if (hangmanSection) hangmanSection.hidden = next !== "hangman";
   if (tideSection) tideSection.hidden = next !== "tide";
   if (burstSection) burstSection.hidden = next !== "burst";
   if (huntSection) huntSection.hidden = next !== "hunt";
@@ -432,6 +452,7 @@ function show(next: Mode): void {
     spot: "Silk Spot",
     pattern: "Pattern Pals",
     escape: "Escape Room",
+    hangman: "Hangman",
     tide: "Treasure Tide",
     burst: "Berry Burst",
     hunt: "Word Hunt",
@@ -455,6 +476,7 @@ function show(next: Mode): void {
   if (next === "spot") openSpot();
   if (next === "pattern") openPattern();
   if (next === "escape") openEscape();
+  if (next === "hangman") openHangman();
   if (next === "tide") openTide();
   if (next === "burst") openBurst();
   if (next === "hunt") openHunt();
@@ -811,6 +833,30 @@ function queueEscape(partial: Partial<EscapeInput>): void {
   escapeQueue.push({ ...blankEscapeInput(), ...partial });
 }
 
+function openHangman(): void {
+  hangmanState = startHangman("easy");
+  hangmanAcc = 0;
+  hangmanQueue = [];
+  syncHangmanChrome();
+}
+
+function syncHangmanChrome(): void {
+  if (!hangmanState) return;
+  const meta = difficultyMeta(hangmanState.difficulty);
+  if (hangmanHeading) hangmanHeading.textContent = hangmanState.phase === "done" ? "Hangman" : `${meta.label} · ${meta.grade}`;
+  const live = hangmanState.phase === "playing" || hangmanState.phase === "paused";
+  if (hangmanPad) hangmanPad.hidden = live;
+  if (hangmanNext) {
+    hangmanNext.hidden = live;
+    const last = hangmanState.wordIndex >= hangmanState.words.length - 1;
+    hangmanNext.textContent = hangmanState.phase === "done" ? "Play again" : last ? "See score" : "Next word";
+  }
+}
+
+function queueHangman(partial: Partial<HangmanInput>): void {
+  hangmanQueue.push({ ...blankHangmanInput(), ...partial });
+}
+
 function openBurst(): void {
   burstState = createBurst(0);
   burstAcc = 0;
@@ -1013,6 +1059,7 @@ function menuCard(id: string, next: Mode): void {
 }
 menuCard("#play-pattern", "pattern");
 menuCard("#play-escape", "escape");
+menuCard("#play-hangman", "hangman");
 menuCard("#play-tide", "tide");
 menuCard("#play-crab", "crab");
 menuCard("#play-race", "race");
@@ -1079,6 +1126,10 @@ document.querySelector("#pattern-games")?.addEventListener("pointerdown", (event
   show("menu");
 });
 document.querySelector("#escape-games")?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  show("menu");
+});
+document.querySelector("#hangman-games")?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   show("menu");
 });
@@ -1163,6 +1214,12 @@ escapeNext?.addEventListener("pointerdown", (event) => {
   escapeState = advanceEscape(escapeState);
   syncEscapeChrome();
 });
+hangmanNext?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  if (!hangmanState) return;
+  hangmanState = advanceHangman(hangmanState);
+  syncHangmanChrome();
+});
 burstNext?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   if (!burstState) return;
@@ -1202,6 +1259,20 @@ window.addEventListener("keydown", (event) => {
     if (event.code === "Escape") tideEdge = { ...tideEdge, pause: true };
     if (event.code === "Enter") tideEdge = { ...tideEdge, confirm: true };
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space"].includes(event.code)) event.preventDefault();
+    return;
+  }
+  if (mode === "hangman") {
+    if (!event.ctrlKey && !event.metaKey && !event.altKey && event.code.startsWith("Key") && event.code.length === 4) {
+      queueHangman({ letter: event.code.slice(3) });
+      event.preventDefault();
+      return;
+    }
+    if (event.code === "Digit1" || event.code === "Numpad1") queueHangman({ difficulty: "easy" });
+    if (event.code === "Digit2" || event.code === "Numpad2") queueHangman({ difficulty: "medium" });
+    if (event.code === "Digit3" || event.code === "Numpad3") queueHangman({ difficulty: "hard" });
+    if (event.code === "Escape") queueHangman({ pause: true });
+    if (event.code === "Enter" || event.code === "NumpadEnter") queueHangman({ confirm: true });
+    if (["Digit1", "Digit2", "Digit3", "Numpad1", "Numpad2", "Numpad3", "Enter", "NumpadEnter"].includes(event.code)) event.preventDefault();
     return;
   }
   if (mode === "escape") {
@@ -1843,6 +1914,28 @@ escapeSurface.addEventListener("pointerdown", (event) => {
     y: ((event.clientY - rect.top) * escapeSurface.height) / rect.height,
   });
 });
+hangmanSurface.addEventListener("pointerdown", (event) => {
+  if (touchClaims.has(event.pointerId)) return;
+  if (mode !== "hangman" || !hangmanState) return;
+  if (hangmanState.phase === "paused") {
+    queueHangman({ pause: true });
+    return;
+  }
+  const rect = hangmanSurface.getBoundingClientRect();
+  const x = ((event.clientX - rect.left) * hangmanSurface.width) / rect.width;
+  const y = ((event.clientY - rect.top) * hangmanSurface.height) / rect.height;
+  if (hangmanState.phase === "clear" || hangmanState.phase === "miss" || hangmanState.phase === "done") {
+    const hit = hitHangman(x, y);
+    if (hit?.kind === "difficulty") {
+      queueHangman({ difficulty: hit.difficulty });
+      return;
+    }
+    hangmanState = advanceHangman(hangmanState);
+    syncHangmanChrome();
+    return;
+  }
+  queueHangman({ x, y });
+});
 burstSurface.addEventListener("pointerdown", (event) => {
   if (touchClaims.has(event.pointerId)) return;
   if (mode !== "burst" || !burstState) return;
@@ -2144,6 +2237,22 @@ function frame(now: number): void {
     }
     drawEscape(escapeGfx, escapeState);
     syncEscapeChrome();
+  }
+  if (mode === "hangman" && hangmanState) {
+    hangmanAcc += delta;
+    let steps = 0;
+    while (hangmanAcc >= STEP_MS && steps < 5) {
+      const input = hangmanQueue.shift() ?? blankHangmanInput();
+      if (input.confirm && (hangmanState.phase === "clear" || hangmanState.phase === "miss" || hangmanState.phase === "done")) {
+        hangmanState = advanceHangman(hangmanState);
+      } else {
+        hangmanState = tickHangman(hangmanState, input, STEP_MS);
+      }
+      hangmanAcc -= STEP_MS;
+      steps += 1;
+    }
+    drawHangman(hangmanGfx, hangmanState);
+    syncHangmanChrome();
   }
   if (mode === "burst" && burstState) {
     burstAcc += delta;
