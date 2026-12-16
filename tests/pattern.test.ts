@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CHOICE_BOXES, dealPattern, expectedNext, PAUSE_BOX, pauseAt, choiceAt, sameBead } from "../src/pattern/levels";
-import { advancePattern, blankPatternInput, createPattern, tickPattern, type PatternState } from "../src/pattern/sim";
+import { CHOICE_BOXES, dealChristmas, dealPattern, expectedNext, PAUSE_BOX, pauseAt, choiceAt, sameBead } from "../src/pattern/levels";
+import { advancePattern, blankPatternInput, createPattern, startPattern, tickPattern, type PatternState } from "../src/pattern/sim";
 
 function wait(state: PatternState, ms: number): PatternState {
   let next = state;
@@ -111,5 +111,57 @@ describe("pattern pals", () => {
     expect(choiceAt(240, 120)).toBeNull();
     expect(pauseAt(PAUSE_BOX.x + 10, PAUSE_BOX.y + 10)).toBe(true);
     expect(choiceAt(PAUSE_BOX.x + 10, PAUSE_BOX.y + 10)).toBeNull();
+  });
+
+  it("deals 10 Christmas rows, easy ones first, with holiday pictures", () => {
+    const first = dealChristmas(1);
+    const again = dealChristmas(1);
+    const other = dealChristmas(2);
+    expect(first).toHaveLength(10);
+    expect(again).toEqual(first);
+    expect(JSON.stringify(other)).not.toBe(JSON.stringify(first));
+    expect(first.map((level) => level.focus)).toEqual([
+      "color", "color",
+      "shape", "shape",
+      "pair", "pair",
+      "three", "three",
+      "size", "size",
+    ]);
+    expect(new Set(first.map((level) => level.name)).size).toBe(10);
+    expect(first.every((level) => level.theme === "christmas")).toBe(true);
+    const holiday = new Set(["bauble", "gift", "tree", "snowflake", "star"]);
+    const colors = new Set(["red", "green", "gold", "snow"]);
+    for (const level of first) {
+      expect(level.blurb.length).toBeGreaterThan(0);
+      expect(level.blurb.length).toBeLessThan(32);
+      expect(level.rounds).toHaveLength(4);
+      for (const round of level.rounds) {
+        const pictures = [...round.beads, ...round.choices];
+        expect(pictures.every((item) => holiday.has(item.shape) && colors.has(item.color))).toBe(true);
+        const answer = expectedNext(round);
+        expect(sameBead(round.choices[round.answer], answer)).toBe(true);
+        expect(round.choices.filter((choice) => sameBead(choice, answer))).toHaveLength(1);
+      }
+    }
+  });
+
+  it("keeps a Christmas game on 10 rows when you play again", () => {
+    const start = startPattern(4, true);
+    expect(start.christmas).toBe(true);
+    expect(start.levels).toHaveLength(10);
+    let last = createPattern(9, 500, start.levels, true);
+    for (let round = 0; round < 4; round += 1) {
+      last = wait(last, 500);
+      last = tickPattern(last, { choice: last.levels[9].rounds[round].answer, pause: false, confirm: false }, 16);
+    }
+    const done = advancePattern(last);
+    expect(done.phase).toBe("done");
+    expect(done.toast).toBe("You finished all 10 rows.");
+    const again = advancePattern(done);
+    expect(again.christmas).toBe(true);
+    expect(again.levelIndex).toBe(0);
+    expect(again.score).toBe(0);
+    expect(again.levels).toHaveLength(10);
+    expect(again.levels.every((level) => level.theme === "christmas")).toBe(true);
   });
 });
