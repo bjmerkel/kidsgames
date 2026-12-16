@@ -1,6 +1,6 @@
-export type ShapeName = "circle" | "square" | "triangle" | "star";
+export type ShapeName = "circle" | "square" | "triangle" | "star" | "bauble" | "gift" | "tree" | "snowflake";
 
-export type BeadColor = "coral" | "gold" | "teal" | "grape";
+export type BeadColor = "coral" | "gold" | "teal" | "grape" | "red" | "green" | "snow";
 
 export type Bead = {
   shape: ShapeName;
@@ -23,6 +23,7 @@ export type PatternLevel = {
   name: string;
   blurb: string;
   focus: PatternFocus;
+  theme?: "christmas";
   rounds: PatternRound[];
 };
 
@@ -36,6 +37,8 @@ export const PAUSE_BOX = { x: 364, y: 16, w: 100, h: 44 };
 
 const SHAPES: ShapeName[] = ["circle", "square", "triangle", "star"];
 const COLORS: BeadColor[] = ["coral", "gold", "teal", "grape"];
+const XMAS_SHAPES: ShapeName[] = ["bauble", "gift", "tree", "snowflake"];
+const XMAS_COLORS: BeadColor[] = ["red", "green", "gold", "snow"];
 
 const BANDS: { focus: PatternFocus; name: string; blurb: string }[][] = [
   [
@@ -72,6 +75,29 @@ const BANDS: { focus: PatternFocus; name: string; blurb: string }[][] = [
     { focus: "size", name: "Size Parade", blurb: "Big, small, big, small." },
     { focus: "size", name: "Size Hop", blurb: "Big, small, big, small." },
     { focus: "size", name: "Size Again", blurb: "Big, small, big, small." },
+  ],
+];
+
+const CHRISTMAS_BANDS: { focus: PatternFocus; name: string; blurb: string }[][] = [
+  [
+    { focus: "color", name: "Ornament Twins", blurb: "Same shape. Take turns." },
+    { focus: "color", name: "Ornament Hop", blurb: "Same shape. Take turns." },
+  ],
+  [
+    { focus: "shape", name: "Tree and Gift", blurb: "Same color. Take turns." },
+    { focus: "shape", name: "Holiday Shapes", blurb: "Same color. Take turns." },
+  ],
+  [
+    { focus: "pair", name: "Double Gifts", blurb: "Two, then two." },
+    { focus: "pair", name: "Stocking Pairs", blurb: "Two, then two." },
+  ],
+  [
+    { focus: "three", name: "Three Ornaments", blurb: "Three, then again." },
+    { focus: "three", name: "Three Friends", blurb: "Three, then again." },
+  ],
+  [
+    { focus: "size", name: "Big and Small", blurb: "Big, small, big, small." },
+    { focus: "size", name: "Size Twins", blurb: "Big, small, big, small." },
   ],
 ];
 
@@ -132,66 +158,76 @@ function makeRound(kind: PatternKind, beads: Bead[], wrongs: [Bead, Bead], answe
   return draft;
 }
 
-function buildRound(focus: PatternFocus, random: () => number): PatternRound {
+function buildRound(
+  focus: PatternFocus,
+  random: () => number,
+  shapes: readonly ShapeName[] = SHAPES,
+  colors: readonly BeadColor[] = COLORS,
+): PatternRound {
   const slot = Math.floor(random() * 3) as 0 | 1 | 2;
   if (focus === "color" || focus === "shape" || focus === "size") {
     const shown = random() < 0.45 ? 5 : 4;
-    const shape = pick(SHAPES, random);
-    const color = pick(COLORS, random);
+    const shape = pick(shapes, random);
+    const color = pick(colors, random);
     if (focus === "color") {
-      const second = others(COLORS, [color], random, 1)[0];
+      const second = others(colors, [color], random, 1)[0];
       const beads = Array.from({ length: shown }, (_, index) => bead(shape, index % 2 === 0 ? color : second));
       const answer = expectedNext({ kind: "abab", beads, choices: [], answer: 0 });
-      const [left, right] = others(COLORS, [answer.color], random, 2);
+      const [left, right] = others(colors, [answer.color], random, 2);
       return makeRound("abab", beads, [bead(shape, left), bead(shape, right)], slot);
     }
     if (focus === "shape") {
-      const second = others(SHAPES, [shape], random, 1)[0];
+      const second = others(shapes, [shape], random, 1)[0];
       const beads = Array.from({ length: shown }, (_, index) => bead(index % 2 === 0 ? shape : second, color));
       const answer = expectedNext({ kind: "abab", beads, choices: [], answer: 0 });
-      const [left, right] = others(SHAPES, [answer.shape], random, 2);
+      const [left, right] = others(shapes, [answer.shape], random, 2);
       return makeRound("abab", beads, [bead(left, color), bead(right, color)], slot);
     }
     const beads = Array.from({ length: shown }, (_, index) => bead(shape, color, index % 2 === 0));
     const answer = expectedNext({ kind: "abab", beads, choices: [], answer: 0 });
-    const otherShape = others(SHAPES, [shape], random, 1)[0];
+    const otherShape = others(shapes, [shape], random, 1)[0];
     return makeRound("abab", beads, [bead(shape, color, !answer.big), bead(otherShape, color, answer.big)], slot);
   }
   if (focus === "pair") {
-    const shape = pick(SHAPES, random);
-    const color = pick(COLORS, random);
+    const shape = pick(shapes, random);
+    const color = pick(colors, random);
     const byShape = random() < 0.5;
-    const secondShape = others(SHAPES, [shape], random, 1)[0];
-    const secondColor = others(COLORS, [color], random, 1)[0];
+    const secondShape = others(shapes, [shape], random, 1)[0];
+    const secondColor = others(colors, [color], random, 1)[0];
     const first = bead(shape, color);
     const second = byShape ? bead(secondShape, color) : bead(shape, secondColor);
     const beads = [first, first, second, second];
     const answer = expectedNext({ kind: "aabb", beads, choices: [], answer: 0 });
-    const spare = byShape ? bead(others(SHAPES, [shape, secondShape], random, 1)[0], color) : bead(shape, others(COLORS, [color, secondColor], random, 1)[0]);
+    const spare = byShape ? bead(others(shapes, [shape, secondShape], random, 1)[0], color) : bead(shape, others(colors, [color, secondColor], random, 1)[0]);
     return makeRound("aabb", beads, [second, spare], slot);
   }
   const byShape = random() < 0.5;
-  const shape = pick(SHAPES, random);
-  const color = pick(COLORS, random);
-  const shapes = [shape, ...others(SHAPES, [shape], random, 2)];
-  const colors = [color, ...others(COLORS, [color], random, 2)];
-  const cycle = [0, 1, 2].map((index) => bead(byShape ? shapes[index] : shape, byShape ? color : colors[index]));
+  const shape = pick(shapes, random);
+  const color = pick(colors, random);
+  const pickedShapes = [shape, ...others(shapes, [shape], random, 2)];
+  const pickedColors = [color, ...others(colors, [color], random, 2)];
+  const cycle = [0, 1, 2].map((index) => bead(byShape ? pickedShapes[index] : shape, byShape ? color : pickedColors[index]));
   const beads = [0, 1, 2, 0, 1].map((index) => cycle[index]);
   const answer = expectedNext({ kind: "abc", beads, choices: [], answer: 0 });
   return makeRound("abc", beads, [cycle[0], cycle[1]], slot);
 }
 
-function buildRounds(focus: PatternFocus, random: () => number): PatternRound[] {
+function buildRounds(
+  focus: PatternFocus,
+  random: () => number,
+  shapes: readonly ShapeName[] = SHAPES,
+  colors: readonly BeadColor[] = COLORS,
+): PatternRound[] {
   const rounds: PatternRound[] = [];
   let guard = 0;
   while (rounds.length < 4 && guard < 30) {
     guard += 1;
-    const round = buildRound(focus, random);
+    const round = buildRound(focus, random, shapes, colors);
     const key = round.beads.map(beadKey).join("|");
     if (rounds.some((existing) => existing.beads.map(beadKey).join("|") === key)) continue;
     rounds.push(round);
   }
-  while (rounds.length < 4) rounds.push(buildRound(focus, random));
+  while (rounds.length < 4) rounds.push(buildRound(focus, random, shapes, colors));
   return rounds;
 }
 
@@ -202,6 +238,17 @@ export function dealPattern(seed: number): PatternLevel[] {
     blurb: level.blurb,
     focus: level.focus,
     rounds: buildRounds(level.focus, random),
+  })));
+}
+
+export function dealChristmas(seed: number): PatternLevel[] {
+  const random = rng(seed);
+  return CHRISTMAS_BANDS.flatMap((band) => shuffle(band, random).map((level) => ({
+    name: level.name,
+    blurb: level.blurb,
+    focus: level.focus,
+    theme: "christmas" as const,
+    rounds: buildRounds(level.focus, random, XMAS_SHAPES, XMAS_COLORS),
   })));
 }
 

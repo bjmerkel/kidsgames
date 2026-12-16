@@ -789,17 +789,20 @@ function tideInput(): TideInput {
   };
 }
 
+let patternHoliday = false;
+
 function openPattern(): void {
-  patternState = startPattern();
+  patternState = startPattern(undefined, patternHoliday);
   patternAcc = 0;
   patternEdge = blankPatternInput();
+  if (patternHoliday) document.title = "Christmas Pals";
   syncPatternChrome();
 }
 
 function syncPatternChrome(): void {
   if (!patternState) return;
   const level = patternState.levels[patternState.levelIndex];
-  if (patternHeading) patternHeading.textContent = patternState.phase === "done" ? "Pattern Pals" : level.name;
+  if (patternHeading) patternHeading.textContent = patternState.phase === "done" ? (patternState.christmas ? "Christmas Pals" : "Pattern Pals") : level.name;
   const live = patternState.phase === "playing" || patternState.phase === "paused";
   if (patternPad) patternPad.hidden = live;
   if (patternNext) {
@@ -1059,7 +1062,16 @@ function menuCard(id: string, next: Mode): void {
   const button = document.querySelector<HTMLElement>(id);
   if (button) bindMenuCard(button, () => show(next));
 }
-menuCard("#play-pattern", "pattern");
+const patternButton = document.querySelector<HTMLElement>("#play-pattern");
+const christmasButton = document.querySelector<HTMLElement>("#play-pattern-christmas");
+if (patternButton) bindMenuCard(patternButton, () => {
+  patternHoliday = false;
+  show("pattern");
+});
+if (christmasButton) bindMenuCard(christmasButton, () => {
+  patternHoliday = true;
+  show("pattern");
+});
 menuCard("#play-escape", "escape");
 menuCard("#play-hangman", "hangman");
 menuCard("#play-tide", "tide");

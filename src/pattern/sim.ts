@@ -1,4 +1,4 @@
-import { dealPattern, expectedNext, sameBead, type PatternLevel } from "./levels";
+import { dealChristmas, dealPattern, expectedNext, sameBead, type PatternLevel } from "./levels";
 
 export type PatternPhase = "playing" | "paused" | "clear" | "done";
 
@@ -19,6 +19,7 @@ export type PatternState = {
   waitMs: number;
   pending: boolean;
   elapsedMs: number;
+  christmas: boolean;
   levels: PatternLevel[];
 };
 
@@ -26,7 +27,7 @@ export function blankPatternInput(): PatternInput {
   return { choice: null, pause: false, confirm: false };
 }
 
-export function createPattern(levelIndex = 0, score = 0, levels: PatternLevel[] = dealPattern(1)): PatternState {
+export function createPattern(levelIndex = 0, score = 0, levels: PatternLevel[] = dealPattern(1), christmas = false): PatternState {
   const index = levels[levelIndex] ? levelIndex : 0;
   const level = levels[index];
   return {
@@ -40,12 +41,13 @@ export function createPattern(levelIndex = 0, score = 0, levels: PatternLevel[] 
     waitMs: 0,
     pending: false,
     elapsedMs: 0,
+    christmas,
     levels,
   };
 }
 
-export function startPattern(seed = 1 + Math.floor(Math.random() * 2147483646)): PatternState {
-  return createPattern(0, 0, dealPattern(seed));
+export function startPattern(seed = 1 + Math.floor(Math.random() * 2147483646), christmas = false): PatternState {
+  return createPattern(0, 0, christmas ? dealChristmas(seed) : dealPattern(seed), christmas);
 }
 
 export function patternLevel(state: PatternState): PatternLevel {
@@ -99,7 +101,7 @@ export function tickPattern(state: PatternState, input: PatternInput, dtMs: numb
 }
 
 export function advancePattern(state: PatternState): PatternState {
-  if (state.phase === "done") return startPattern();
+  if (state.phase === "done") return startPattern(undefined, state.christmas);
   if (state.phase !== "clear") return state;
   if (state.levelIndex >= state.levels.length - 1) {
     return {
@@ -109,5 +111,5 @@ export function advancePattern(state: PatternState): PatternState {
       toastMs: 4000,
     };
   }
-  return createPattern(state.levelIndex + 1, state.score, state.levels);
+  return createPattern(state.levelIndex + 1, state.score, state.levels, state.christmas);
 }
