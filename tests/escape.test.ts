@@ -146,22 +146,31 @@ describe("escape room", () => {
       "Senior",
       "College",
     ]);
-    expect(CHRISTMAS_ROOMS.map((room) => room.code)).toEqual(["716", "364", "675", "780", "365"]);
+    expect(CHRISTMAS_ROOMS.map((room) => room.code)).toEqual(["716", "364", "735", "436", "042"]);
     expect(CHRISTMAS_ROOMS.every((room) => room.theme === "christmas")).toBe(true);
-    expect(`${15 / 5}${8 - 2}${"STAR".length}`).toBe(CHRISTMAS_ROOMS[1].code);
-    expect(`${18 / 3}${5 + 2}${6 - 1}`).toBe(CHRISTMAS_ROOMS[2].code);
-    expect(`${19 % 8}${(6 * 6 * 6) % 10}${[2, 3, 5, 7, 11].length}`).toBe(CHRISTMAS_ROOMS[4].code);
+    const names = ["ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE"];
+    expect(`${7}${1}${6}`).toBe(CHRISTMAS_ROOMS[0].code);
+    expect(`${3}${6}${["spring", "summer", "fall", "winter"].length}`).toBe(CHRISTMAS_ROOMS[1].code);
+    const dropped = names.filter((name) => name.slice(1) === "EVEN");
+    const rhymesWithTree = names.filter((name) => name.endsWith("REE"));
+    const rhymesWithDive = names.filter((name) => name.endsWith("IVE"));
+    expect(`${names.indexOf(dropped[0])}${names.indexOf(rhymesWithTree[0])}${names.indexOf(rhymesWithDive[0])}`).toBe(CHRISTMAS_ROOMS[2].code);
     const fits = [];
     for (let first = 0; first <= 9; first += 1) {
-      for (let last = 0; last <= 9; last += 1) {
-        const code = `${first}8${last}`;
-        const distinct = new Set(code).size === 3;
-        const oddFirst = first % 2 === 1;
-        const evenLast = last % 2 === 0;
-        if (distinct && first + 8 + last === 15 && oddFirst && evenLast && first > last && first > 6) fits.push(code);
+      for (let middle = 0; middle <= 9; middle += 1) {
+        for (let last = 0; last <= 9; last += 1) {
+          const middleOk = names[middle].length === 5 && names[middle].startsWith("T");
+          const firstOk = names[first].length === 4 && names[first].endsWith("R");
+          const lastOk = names[last].length === 3 && names[last].includes("X");
+          if (middleOk && firstOk && lastOk) fits.push(`${first}${middle}${last}`);
+        }
       }
     }
     expect(fits).toEqual([CHRISTMAS_ROOMS[3].code]);
+    const numberWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+    const alphabetical = numberWords.filter((word) => word.split("").every((letter, index, all) => index === 0 || all[index - 1] <= letter));
+    expect(alphabetical).toEqual(["forty"]);
+    expect(`0${alphabetical[0][0] === "f" ? "4" : "?"}2`).toBe(CHRISTMAS_ROOMS[4].code);
     for (const room of CHRISTMAS_ROOMS) {
       expect(room.spots.length).toBeGreaterThanOrEqual(4);
       for (let i = 0; i < room.spots.length; i += 1) {
@@ -183,7 +192,7 @@ describe("escape room", () => {
     let state = createEscape(0, 0, true);
     expect(state.christmas).toBe(true);
     expect(state.room).toBe("workshop");
-    for (const code of ["716", "364", "675", "780", "365"]) {
+    for (const code of ["716", "364", "735", "436", "042"]) {
       state = typeCode(state, code);
       expect(state.phase).toBe("clear");
       expect(state.toast).toBe("The door opens.");

@@ -48,11 +48,11 @@ Five locked rooms. Tap a note to read it, then type the three numbers and tap Op
 
 Christmas five is a holiday set with the same ramp:
 
-1. Workshop, for a fourth grader. The notes say the three numbers.
-2. Toy Shop, for a seventh grader. Divide, subtract, and count the letters in STAR.
-3. Cookie Lab, for a freshman. Solve for a number, finish 1, 3, 5, and use the arms of a snowflake.
-4. Parlor, for a senior. Only one code fits every rule on the notes.
-5. North Pole, for a college student. Use a remainder, a power of 6, and the primes smaller than 12.
+1. Workshop, for a fourth grader. The riddles are about helpers, Rudolph, and a beetle.
+2. Toy Shop, for a seventh grader. A tricycle, a die, and the four seasons.
+3. Cookie Lab, for a freshman. The answers hide in how number words are spelled and how they rhyme.
+4. Parlor, for a senior. Only one code fits the letter rules on every note.
+5. North Pole, for a college student. A trick about the ark, the word forty, and a word that sounds like a number.
 
 Number keys type the lock. Backspace erases one number. Enter opens the lock. Pause sits on the picture.
 
