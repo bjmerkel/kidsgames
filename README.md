@@ -46,6 +46,14 @@ Five locked rooms. Tap a note to read it, then type the three numbers and tap Op
 4. Study, for a senior. Only one code fits every rule on the notes.
 5. Archive, for a college student. Use a remainder, a power of 7, and the primes smaller than 10.
 
+Christmas five is a holiday set with the same ramp:
+
+1. Workshop, for a fourth grader. The notes say the three numbers.
+2. Toy Shop, for a seventh grader. Divide, subtract, and count the letters in STAR.
+3. Cookie Lab, for a freshman. Solve for a number, finish 1, 3, 5, and use the arms of a snowflake.
+4. Parlor, for a senior. Only one code fits every rule on the notes.
+5. North Pole, for a college student. Use a remainder, a power of 6, and the primes smaller than 12.
+
 Number keys type the lock. Backspace erases one number. Enter opens the lock. Pause sits on the picture.
 
 ## Christmas Pals
@@ -132,7 +140,7 @@ Then open the local address Vite prints. `npm test` runs the rules. `npm run bui
 - In Silk Spot, tap a change in either picture. Hint and Pause sit on the picture. H or Hint circles one change you still need.
 - In Treasure Tide, tap Up, Down, Left, or Right, or slide a finger on the picture, to walk. Arrow keys walk too. Tap Look, or Space, to use what is in front of you. The top line says the next step. A green Sail boat takes you to the next island. Chart, or M, opens the map. The red mark is the next clue.
 - In Hangman, tap a letter on the picture or type A to Z to guess. Tap Easy, Medium, or Hard (or press 1, 2, or 3) to switch grade levels. Hint reveals one hidden letter per word. Enter moves to the next word. Pause sits on the picture.
-- In Escape Room, tap a note to read it. Tap the numbers, then Open. Number keys type too. Backspace erases one. Enter opens the lock. Pause sits on the picture.
+- In Escape Room, pick Five rooms or Christmas five. Tap a note to read it. Tap the numbers, then Open. Number keys type too. Backspace erases one. Enter opens the lock. Pause sits on the picture.
 - In Pattern Pals and Christmas Pals, tap the picture that comes next. The three big pictures are the choices. 1, 2, and 3 pick them too. Pause sits on the picture. Christmas Pals has 10 holiday rows.
 - In Berry Burst, tap a berry and then a neighbor to swap. Hint and Pause sit on the picture. H or Hint glows a pair that matches.
 - In Word Hunt, tap the first letter and then the last letter, or drag between them. The line snaps to the letters, so a drag can be a little off. Hint and Pause sit on the picture. H or Hint glows a starting letter.

@@ -1,4 +1,4 @@
-import { ESCAPE_ROOMS, spotHit, type KeyName } from "./rooms";
+import { CHRISTMAS_ROOMS, ESCAPE_ROOMS, spotHit, type EscapeRoom, type KeyName } from "./rooms";
 
 export type EscapePhase = "playing" | "paused" | "clear" | "done";
 
@@ -25,15 +25,18 @@ export type EscapeState = {
   toast: string;
   toastMs: number;
   elapsedMs: number;
+  christmas: boolean;
+  rooms: EscapeRoom[];
 };
 
 export function blankEscapeInput(): EscapeInput {
   return { x: null, y: null, digit: null, back: false, clear: false, open: false, pause: false, confirm: false };
 }
 
-export function createEscape(level = 0, score = 0): EscapeState {
-  const index = ESCAPE_ROOMS[level] ? level : 0;
-  const room = ESCAPE_ROOMS[index];
+export function createEscape(level = 0, score = 0, christmas = false): EscapeState {
+  const rooms = christmas ? CHRISTMAS_ROOMS : ESCAPE_ROOMS;
+  const index = rooms[level] ? level : 0;
+  const room = rooms[index];
   return {
     phase: "playing",
     levelIndex: index,
@@ -46,6 +49,8 @@ export function createEscape(level = 0, score = 0): EscapeState {
     toast: room.blurb,
     toastMs: 2200,
     elapsedMs: 0,
+    christmas,
+    rooms,
   };
 }
 
@@ -56,13 +61,13 @@ function say(state: EscapeState, text: string, ms = 1400): void {
 
 function pushDigit(state: EscapeState, digit: number): void {
   if (digit < 0 || digit > 9) return;
-  const room = ESCAPE_ROOMS[state.levelIndex];
+  const room = state.rooms[state.levelIndex];
   if (state.entry.length >= room.code.length) return;
   state.entry += String(digit);
 }
 
 function tryOpen(state: EscapeState): void {
-  const room = ESCAPE_ROOMS[state.levelIndex];
+  const room = state.rooms[state.levelIndex];
   if (state.entry.length < room.code.length) {
     say(state, `The lock wants ${room.code.length} numbers.`);
     return;
@@ -110,7 +115,7 @@ export function tickEscape(state: EscapeState, input: EscapeInput, dtMs: number)
   next.elapsedMs += step;
   next.toastMs = Math.max(0, next.toastMs - step);
   if (input.x != null && input.y != null) {
-    const hit = spotHit(next.levelIndex, input.x, input.y, next.noteId != null);
+    const hit = spotHit(next.levelIndex, input.x, input.y, next.noteId != null, next.rooms);
     if (hit?.kind === "spot") {
       next.noteId = hit.id;
       if (!next.read.includes(hit.id)) next.read.push(hit.id);
@@ -124,10 +129,15 @@ export function tickEscape(state: EscapeState, input: EscapeInput, dtMs: number)
 }
 
 export function advanceEscape(state: EscapeState): EscapeState {
-  if (state.phase === "done") return createEscape();
+  if (state.phase === "done") return createEscape(0, 0, state.christmas);
   if (state.phase !== "clear") return state;
-  if (state.levelIndex >= ESCAPE_ROOMS.length - 1) {
-    return { ...state, phase: "done", toast: "You opened every door.", toastMs: 4000 };
+  if (state.levelIndex >= state.rooms.length - 1) {
+    return {
+      ...state,
+      phase: "done",
+      toast: state.christmas ? "You opened every holiday door." : "You opened every door.",
+      toastMs: 4000,
+    };
   }
-  return createEscape(state.levelIndex + 1, state.score);
+  return createEscape(state.levelIndex + 1, state.score, state.christmas);
 }

@@ -1,5 +1,5 @@
 import { VIEW_H, VIEW_W } from "../game/constants";
-import { ESCAPE_KEYS, ESCAPE_ROOMS, NOTE_CLOSE, type EscapeRoom, type Spot } from "./rooms";
+import { ESCAPE_KEYS, NOTE_CLOSE, type EscapeRoom, type Spot } from "./rooms";
 import type { EscapeState } from "./sim";
 
 const INK = "#1c1915";
@@ -59,10 +59,21 @@ function paintKey(ctx: CanvasRenderingContext2D, x: number, y: number, w: number
 }
 
 export function drawEscape(ctx: CanvasRenderingContext2D, state: EscapeState): void {
-  const room: EscapeRoom = ESCAPE_ROOMS[state.levelIndex] ?? ESCAPE_ROOMS[0];
+  const room: EscapeRoom = state.rooms[state.levelIndex] ?? state.rooms[0];
   ctx.clearRect(0, 0, VIEW_W, VIEW_H);
   ctx.fillStyle = room.wall;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  if (room.theme === "christmas") {
+    ctx.fillStyle = "rgba(255, 253, 248, 0.9)";
+    const drift = Math.floor(state.elapsedMs / 28);
+    for (let flake = 0; flake < 16; flake += 1) {
+      const x = (flake * 173 + flake * flake * 19 + drift) % VIEW_W;
+      const y = 78 + ((flake * 97 + drift) % 300);
+      ctx.beginPath();
+      ctx.arc(x, y, flake % 3 === 0 ? 3 : 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   ctx.fillStyle = "#c4a574";
   ctx.fillRect(0, 400, VIEW_W, 68);
   ctx.fillStyle = "rgba(255, 253, 248, 0.94)";

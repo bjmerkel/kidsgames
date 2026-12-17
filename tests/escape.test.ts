@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ESCAPE_KEYS, ESCAPE_ROOMS, hitEscape, type Spot } from "../src/escape/rooms";
+import { CHRISTMAS_ROOMS, ESCAPE_KEYS, ESCAPE_ROOMS, hitEscape, type Spot } from "../src/escape/rooms";
 import { advanceEscape, blankEscapeInput, createEscape, tickEscape, type EscapeState } from "../src/escape/sim";
 
 function tap(state: EscapeState, x: number, y: number): EscapeState {
@@ -134,6 +134,68 @@ describe("escape room", () => {
     expect(state.score).toBe(150 * 5);
     const again = advanceEscape(state);
     expect(again.levelIndex).toBe(0);
+    expect(again.score).toBe(0);
+    expect(again.phase).toBe("playing");
+  });
+
+  it("has five Christmas rooms from fourth grade to college", () => {
+    expect(CHRISTMAS_ROOMS.map((room) => room.grade)).toEqual([
+      "4th grade",
+      "7th grade",
+      "Freshman",
+      "Senior",
+      "College",
+    ]);
+    expect(CHRISTMAS_ROOMS.map((room) => room.code)).toEqual(["716", "364", "675", "780", "365"]);
+    expect(CHRISTMAS_ROOMS.every((room) => room.theme === "christmas")).toBe(true);
+    expect(`${15 / 5}${8 - 2}${"STAR".length}`).toBe(CHRISTMAS_ROOMS[1].code);
+    expect(`${18 / 3}${5 + 2}${6 - 1}`).toBe(CHRISTMAS_ROOMS[2].code);
+    expect(`${19 % 8}${(6 * 6 * 6) % 10}${[2, 3, 5, 7, 11].length}`).toBe(CHRISTMAS_ROOMS[4].code);
+    const fits = [];
+    for (let first = 0; first <= 9; first += 1) {
+      for (let last = 0; last <= 9; last += 1) {
+        const code = `${first}8${last}`;
+        const distinct = new Set(code).size === 3;
+        const oddFirst = first % 2 === 1;
+        const evenLast = last % 2 === 0;
+        if (distinct && first + 8 + last === 15 && oddFirst && evenLast && first > last && first > 6) fits.push(code);
+      }
+    }
+    expect(fits).toEqual([CHRISTMAS_ROOMS[3].code]);
+    for (const room of CHRISTMAS_ROOMS) {
+      expect(room.spots.length).toBeGreaterThanOrEqual(4);
+      for (let i = 0; i < room.spots.length; i += 1) {
+        const spot = room.spots[i];
+        expect(spot.x).toBeGreaterThanOrEqual(16);
+        expect(spot.y).toBeGreaterThanOrEqual(78);
+        expect(spot.x + spot.w).toBeLessThanOrEqual(464);
+        expect(spot.y + spot.h).toBeLessThanOrEqual(400);
+        for (let j = i + 1; j < room.spots.length; j += 1) {
+          const other = room.spots[j];
+          const apart = spot.x + spot.w <= other.x || other.x + other.w <= spot.x || spot.y + spot.h <= other.y || other.y + other.h <= spot.y;
+          expect(apart).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("keeps a Christmas game on the holiday rooms when you play again", () => {
+    let state = createEscape(0, 0, true);
+    expect(state.christmas).toBe(true);
+    expect(state.room).toBe("workshop");
+    for (const code of ["716", "364", "675", "780", "365"]) {
+      state = typeCode(state, code);
+      expect(state.phase).toBe("clear");
+      expect(state.toast).toBe("The door opens.");
+      state = advanceEscape(state);
+    }
+    expect(state.phase).toBe("done");
+    expect(state.score).toBe(150 * 5);
+    expect(state.toast).toBe("You opened every holiday door.");
+    const again = advanceEscape(state);
+    expect(again.christmas).toBe(true);
+    expect(again.levelIndex).toBe(0);
+    expect(again.room).toBe("workshop");
     expect(again.score).toBe(0);
     expect(again.phase).toBe("playing");
   });

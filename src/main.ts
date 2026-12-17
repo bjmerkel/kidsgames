@@ -41,7 +41,6 @@ import { drawPattern } from "./pattern/draw";
 import { choiceAt, pauseAt } from "./pattern/levels";
 import { advancePattern, blankPatternInput, startPattern, tickPattern, type PatternInput, type PatternState } from "./pattern/sim";
 import { drawEscape } from "./escape/draw";
-import { ESCAPE_ROOMS } from "./escape/rooms";
 import { advanceEscape, blankEscapeInput, createEscape, tickEscape, type EscapeInput, type EscapeState } from "./escape/sim";
 import { drawHangman } from "./hangman/draw";
 import { difficultyMeta, hitHangman } from "./hangman/words";
@@ -193,6 +192,8 @@ const escapeStage = document.querySelector<HTMLElement>("#escape-stage");
 const escapeSection = document.querySelector<HTMLElement>("#escape");
 const escapeHeading = document.querySelector<HTMLElement>("#escape-heading");
 const escapeNext = document.querySelector<HTMLButtonElement>("#escape-next");
+const escapeRooms = document.querySelector<HTMLButtonElement>("#escape-rooms");
+const escapeChristmas = document.querySelector<HTMLButtonElement>("#escape-christmas");
 const escapePad = document.querySelector<HTMLElement>("#escape-pad");
 const hangmanCanvas = document.querySelector<HTMLCanvasElement>("#hangman-canvas");
 if (!hangmanCanvas) throw new Error("missing hangman canvas");
@@ -816,20 +817,39 @@ function patternInput(): PatternInput {
 }
 
 function openEscape(): void {
-  escapeState = createEscape();
+  escapeState = null;
   escapeAcc = 0;
   escapeQueue = [];
   syncEscapeChrome();
 }
 
+function beginEscape(christmas: boolean): void {
+  escapeState = createEscape(0, 0, christmas);
+  escapeAcc = 0;
+  escapeQueue = [];
+  document.title = christmas ? "Christmas Escape" : "Escape Room";
+  syncEscapeChrome();
+}
+
 function syncEscapeChrome(): void {
-  if (!escapeState) return;
-  const room = ESCAPE_ROOMS[escapeState.levelIndex];
-  if (escapeHeading) escapeHeading.textContent = escapeState.phase === "done" ? "Escape Room" : `${escapeState.levelIndex + 1}. ${room.name}`;
-  const live = escapeState.phase === "playing" || escapeState.phase === "paused";
+  const live = !!escapeState && (escapeState.phase === "playing" || escapeState.phase === "paused");
+  const picking = !escapeState || escapeState.phase === "done";
   if (escapePad) escapePad.hidden = live;
+  if (escapeRooms) escapeRooms.hidden = !picking;
+  if (escapeChristmas) escapeChristmas.hidden = !picking;
+  if (!escapeState) {
+    if (escapeHeading) escapeHeading.textContent = "Escape Room";
+    if (escapeNext) escapeNext.hidden = true;
+    return;
+  }
+  const room = escapeState.rooms[escapeState.levelIndex];
+  if (escapeHeading) {
+    escapeHeading.textContent = escapeState.phase === "done"
+      ? (escapeState.christmas ? "Christmas Escape" : "Escape Room")
+      : `${escapeState.levelIndex + 1}. ${room.name}`;
+  }
   if (escapeNext) {
-    escapeNext.hidden = live;
+    escapeNext.hidden = live || picking;
     escapeNext.textContent = escapeState.phase === "done" ? "Play again" : "Next room";
   }
 }
@@ -1226,6 +1246,14 @@ patternNext?.addEventListener("pointerdown", (event) => {
   patternState = advancePattern(patternState);
   syncPatternChrome();
 });
+escapeRooms?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  beginEscape(false);
+});
+escapeChristmas?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  beginEscape(true);
+});
 escapeNext?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   if (!escapeState) return;
@@ -1294,6 +1322,7 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if (mode === "escape") {
+    if (!escapeState) return;
     const digit = event.code.startsWith("Digit") ? Number(event.code.slice(5)) : event.code.startsWith("Numpad") && event.code.length === 7 ? Number(event.code.slice(6)) : null;
     if (digit != null && digit >= 0 && digit <= 9) queueEscape({ digit });
     if (event.code === "Backspace") queueEscape({ back: true });

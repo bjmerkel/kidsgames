@@ -15,6 +15,7 @@ export type EscapeRoom = {
   code: string;
   blurb: string;
   wall: string;
+  theme?: "christmas";
   spots: Spot[];
 };
 
@@ -138,14 +139,92 @@ export const ESCAPE_ROOMS: EscapeRoom[] = [
   },
 ];
 
-export function roomSpots(levelIndex: number): Spot[] {
-  return ESCAPE_ROOMS[levelIndex]?.spots ?? [];
+export const CHRISTMAS_ROOMS: EscapeRoom[] = [
+  {
+    id: "workshop",
+    name: "Workshop",
+    grade: "4th grade",
+    code: "716",
+    blurb: "Read the notes. Type the lock.",
+    wall: "#f6d5d0",
+    theme: "christmas",
+    spots: [
+      { id: "tag", label: "Tag", clue: "The first number is 7.", x: 24, y: 90, w: 200, h: 120 },
+      { id: "bell", label: "Bell", clue: "The middle number is 1.", x: 244, y: 90, w: 200, h: 120 },
+      { id: "card", label: "Card", clue: "The last number is 6.", x: 24, y: 230, w: 200, h: 150 },
+      { id: "door", label: "Door", clue: "Put the three numbers in that order.", x: 244, y: 230, w: 200, h: 150 },
+    ],
+  },
+  {
+    id: "toyshop",
+    name: "Toy Shop",
+    grade: "7th grade",
+    code: "364",
+    blurb: "Do the math on each note.",
+    wall: "#d9f0df",
+    theme: "christmas",
+    spots: [
+      { id: "note", label: "Note", clue: "The first digit is 15 divided by 5.", x: 24, y: 90, w: 420, h: 70 },
+      { id: "shelf", label: "Shelf", clue: "Start with 8 ornaments. Take away 2. That is the middle digit.", x: 24, y: 176, w: 200, h: 200 },
+      { id: "sign", label: "Sign", clue: "The last digit is how many letters are in STAR.", x: 244, y: 176, w: 200, h: 120 },
+      { id: "door", label: "Door", clue: "Use the first, then the middle, then the last.", x: 244, y: 312, w: 200, h: 70 },
+    ],
+  },
+  {
+    id: "bakery",
+    name: "Cookie Lab",
+    grade: "Freshman",
+    code: "675",
+    blurb: "Solve each clue, then the lock.",
+    wall: "#fff1d6",
+    theme: "christmas",
+    spots: [
+      { id: "cookie", label: "Cookie", clue: "3 times a number is 18. The first digit is that number.", x: 24, y: 90, w: 130, h: 180 },
+      { id: "chart", label: "Chart", clue: "The middle digit comes next: 1, 3, 5.", x: 170, y: 90, w: 270, h: 120 },
+      { id: "tile", label: "Tile", clue: "A snowflake has 6 arms. Take away 1. That is the last digit.", x: 170, y: 226, w: 270, h: 150 },
+      { id: "door", label: "Door", clue: "First, then middle, then last.", x: 24, y: 286, w: 130, h: 90 },
+    ],
+  },
+  {
+    id: "parlor",
+    name: "Parlor",
+    grade: "Senior",
+    code: "780",
+    blurb: "Only one code fits every note.",
+    wall: "#f6e0ea",
+    theme: "christmas",
+    spots: [
+      { id: "card", label: "Card", clue: "The middle digit is 8. The three digits add up to 15. No digit repeats.", x: 24, y: 90, w: 420, h: 100 },
+      { id: "slip", label: "Slip", clue: "The first digit is odd. The last digit is even. The first is bigger than the last.", x: 24, y: 206, w: 200, h: 170 },
+      { id: "margin", label: "Margin", clue: "The first digit is bigger than 6.", x: 244, y: 206, w: 200, h: 100 },
+      { id: "door", label: "Door", clue: "Only one code fits every note.", x: 244, y: 322, w: 200, h: 60 },
+    ],
+  },
+  {
+    id: "northpole",
+    name: "North Pole",
+    grade: "College",
+    code: "365",
+    blurb: "Read carefully. Then open the lock.",
+    wall: "#d7e8f6",
+    theme: "christmas",
+    spots: [
+      { id: "page", label: "Page", clue: "The first digit is the remainder when 19 is divided by 8.", x: 24, y: 90, w: 200, h: 180 },
+      { id: "slate", label: "Slate", clue: "The middle digit is the last digit of 6 times 6 times 6.", x: 244, y: 90, w: 200, h: 120 },
+      { id: "list", label: "List", clue: "The last digit is how many prime numbers are smaller than 12.", x: 244, y: 226, w: 200, h: 150 },
+      { id: "door", label: "Door", clue: "First, then middle, then last.", x: 24, y: 286, w: 200, h: 90 },
+    ],
+  },
+];
+
+export function roomSpots(levelIndex: number, rooms: EscapeRoom[] = ESCAPE_ROOMS): Spot[] {
+  return rooms[levelIndex]?.spots ?? [];
 }
 
-export function spotHit(levelIndex: number, x: number, y: number, noteOpen: boolean): { kind: "spot"; id: string } | { kind: "key"; name: KeyName } | null {
+export function spotHit(levelIndex: number, x: number, y: number, noteOpen: boolean, rooms: EscapeRoom[] = ESCAPE_ROOMS): { kind: "spot"; id: string } | { kind: "key"; name: KeyName } | null {
   const key = hitEscape(x, y, noteOpen);
   if (key) return key;
   if (noteOpen) return null;
-  const spot = roomSpots(levelIndex).find((item) => inside(item, x, y));
+  const spot = roomSpots(levelIndex, rooms).find((item) => inside(item, x, y));
   return spot ? { kind: "spot", id: spot.id } : null;
 }
