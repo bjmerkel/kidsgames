@@ -651,6 +651,24 @@ button:focus-visible {
   background: #f2c14e;
 }
 
+#escape-rooms,
+#escape-christmas,
+#escape-next {
+  grid-column: 1 / -1;
+}
+
+#escape-pad button small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#escape-christmas {
+  background: #2f7d47;
+  color: #fffdf8;
+}
+
 #burst-next {
   grid-column: 1 / -1;
   background: #f2c14e;
