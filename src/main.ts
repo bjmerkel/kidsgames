@@ -46,6 +46,8 @@ import { drawBreaker } from "./breaker/draw";
 import { BREAKER_LEVELS, advanceBreaker, blankBreakerInput, createBreaker, pauseAt as breakerPauseAt, tickBreaker, type BreakerState } from "./breaker/sim";
 import { drawMaze } from "./maze/draw";
 import { MAZE_LEVELS, advanceMaze, blankMazeInput, createMaze, pauseAt as mazePauseAt, tickMaze, type MazeState } from "./maze/sim";
+import { drawCrane } from "./crane/draw";
+import { CRANE_JOBS, advanceCrane, blankCraneInput, craneButtonAt, createCrane, tickCrane, type CraneState } from "./crane/sim";
 import { drawHangman } from "./hangman/draw";
 import { difficultyMeta, hitHangman } from "./hangman/words";
 import { advanceHangman, blankHangmanInput, startHangman, tickHangman, type HangmanInput, type HangmanState } from "./hangman/sim";
@@ -232,6 +234,17 @@ const mazeSection = document.querySelector<HTMLElement>("#maze");
 const mazeHeading = document.querySelector<HTMLElement>("#maze-heading");
 const mazeNext = document.querySelector<HTMLButtonElement>("#maze-next");
 const mazePad = document.querySelector<HTMLElement>("#maze-pad");
+const craneCanvas = document.querySelector<HTMLCanvasElement>("#crane-canvas");
+if (!craneCanvas) throw new Error("missing crane canvas");
+const craneSurface: HTMLCanvasElement = craneCanvas;
+const craneContext = craneCanvas.getContext("2d");
+if (!craneContext) throw new Error("missing crane context");
+const craneGfx: CanvasRenderingContext2D = craneContext;
+const craneStage = document.querySelector<HTMLElement>("#crane-stage");
+const craneSection = document.querySelector<HTMLElement>("#crane");
+const craneHeading = document.querySelector<HTMLElement>("#crane-heading");
+const craneNext = document.querySelector<HTMLButtonElement>("#crane-next");
+const cranePad = document.querySelector<HTMLElement>("#crane-pad");
 const burstCanvas = document.querySelector<HTMLCanvasElement>("#burst-canvas");
 if (!burstCanvas) throw new Error("missing burst canvas");
 const burstSurface: HTMLCanvasElement = burstCanvas;
@@ -281,7 +294,7 @@ let cam = cameraTop(state.crab.y, state.level.height, VIEW_H);
 let last = performance.now();
 let acc = 0;
 
-type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "settings";
+type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "settings";
 let mode: Mode = "menu";
 let raceScreen: "select" | "play" = "select";
 let selectedId = "woody";
@@ -339,6 +352,14 @@ const mazeFingers = new Map<number, RunnerFinger>();
 const mazeTouch = new TouchPad([], () => {
   mazePause = true;
 });
+let craneState: CraneState | null = null;
+let craneAcc = 0;
+const craneKeys = { up: false, down: false, left: false, right: false };
+const craneHold = { up: false, down: false };
+let craneAction = false;
+let cranePause = false;
+let craneConfirm = false;
+let craneAim: { x: number; y: number } | null = null;
 let hangmanQueue: HangmanInput[] = [];
 let patternAcc = 0;
 let patternEdge = blankPatternInput();
@@ -441,6 +462,7 @@ function fit(): void {
   fitBox(hangmanStage, hangmanSurface);
   fitBox(breakerStage, breakerSurface);
   fitBox(mazeStage, mazeSurface);
+  fitBox(craneStage, craneSurface);
   fitBox(tideStage, tideSurface);
   fitBox(burstStage, burstSurface);
   fitBox(huntStage, huntSurface);
@@ -464,6 +486,7 @@ if (escapeStage) new ResizeObserver(() => fitBox(escapeStage, escapeSurface)).ob
 if (hangmanStage) new ResizeObserver(() => fitBox(hangmanStage, hangmanSurface)).observe(hangmanStage);
 if (breakerStage) new ResizeObserver(() => fitBox(breakerStage, breakerSurface)).observe(breakerStage);
 if (mazeStage) new ResizeObserver(() => fitBox(mazeStage, mazeSurface)).observe(mazeStage);
+if (craneStage) new ResizeObserver(() => fitBox(craneStage, craneSurface)).observe(craneStage);
 if (tideStage) new ResizeObserver(() => fitBox(tideStage, tideSurface)).observe(tideStage);
 if (burstStage) new ResizeObserver(() => fitBox(burstStage, burstSurface)).observe(burstStage);
 if (huntStage) new ResizeObserver(() => fitBox(huntStage, huntSurface)).observe(huntStage);
@@ -485,6 +508,7 @@ function show(next: Mode): void {
   if (hangmanSection) hangmanSection.hidden = next !== "hangman";
   if (breakerSection) breakerSection.hidden = next !== "breaker";
   if (mazeSection) mazeSection.hidden = next !== "maze";
+  if (craneSection) craneSection.hidden = next !== "crane";
   if (tideSection) tideSection.hidden = next !== "tide";
   if (burstSection) burstSection.hidden = next !== "burst";
   if (huntSection) huntSection.hidden = next !== "hunt";
@@ -505,6 +529,7 @@ function show(next: Mode): void {
     hangman: "Hangman",
     breaker: "Unicorn Breaker",
     maze: "Corn Maze",
+    crane: "Yard Crane",
     tide: "Treasure Tide",
     burst: "Berry Burst",
     hunt: "Word Hunt",
@@ -531,6 +556,7 @@ function show(next: Mode): void {
   if (next === "hangman") openHangman();
   if (next === "breaker") openBreaker();
   if (next === "maze") openMaze();
+  if (next === "crane") openCrane();
   if (next === "tide") openTide();
   if (next === "burst") openBurst();
   if (next === "hunt") openHunt();
@@ -982,6 +1008,56 @@ function mazeInput() {
   return input;
 }
 
+function openCrane(): void {
+  craneState = createCrane();
+  craneAcc = 0;
+  craneAction = false;
+  cranePause = false;
+  craneConfirm = false;
+  craneAim = null;
+  craneKeys.up = false;
+  craneKeys.down = false;
+  craneKeys.left = false;
+  craneKeys.right = false;
+  craneHold.up = false;
+  craneHold.down = false;
+  syncCraneChrome();
+}
+
+function syncCraneChrome(): void {
+  if (!craneState) return;
+  const job = CRANE_JOBS[craneState.levelIndex];
+  if (craneHeading) craneHeading.textContent = craneState.phase === "done" ? "Yard Crane" : `${craneState.levelIndex + 1}. ${job.name}`;
+  const live = craneState.phase === "playing" || craneState.phase === "paused";
+  if (cranePad) cranePad.hidden = live;
+  if (craneNext) {
+    craneNext.hidden = live;
+    craneNext.textContent = craneState.phase === "done" ? "Play again" : craneState.levelIndex >= 4 ? "The last job" : "Next job";
+  }
+}
+
+function craneInput() {
+  let dx = (craneKeys.right ? 1 : 0) - (craneKeys.left ? 1 : 0);
+  let dy = (craneKeys.down || craneHold.down ? 1 : 0) - (craneKeys.up || craneHold.up ? 1 : 0);
+  if (craneAim && craneState && dx === 0 && dy === 0) {
+    const hookY = craneState.tool === "ball" ? craneState.ballY : craneState.hookY;
+    if (Math.abs(craneAim.x - craneState.trolleyX) > 6) dx = craneAim.x > craneState.trolleyX ? 1 : -1;
+    if (Math.abs(craneAim.y - hookY) > 6) dy = craneAim.y > hookY ? 1 : -1;
+  }
+  const input = {
+    ...blankCraneInput(),
+    dx,
+    dy,
+    action: craneAction,
+    pause: cranePause,
+    confirm: craneConfirm,
+  };
+  craneAction = false;
+  cranePause = false;
+  craneConfirm = false;
+  return input;
+}
+
 function breakerInput() {
   const input = {
     ...blankBreakerInput(),
@@ -1232,6 +1308,7 @@ if (christmasButton) bindMenuCard(christmasButton, () => {
   show("pattern");
 });
 menuCard("#play-escape", "escape");
+menuCard("#play-crane", "crane");
 menuCard("#play-maze", "maze");
 menuCard("#play-breaker", "breaker");
 menuCard("#play-hangman", "hangman");
@@ -1313,6 +1390,10 @@ document.querySelector("#breaker-games")?.addEventListener("pointerdown", (event
   show("menu");
 });
 document.querySelector("#maze-games")?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  show("menu");
+});
+document.querySelector("#crane-games")?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   show("menu");
 });
@@ -1439,6 +1520,12 @@ breakerNext?.addEventListener("pointerdown", (event) => {
   breakerState = advanceBreaker(breakerState);
   syncBreakerChrome();
 });
+craneNext?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  if (!craneState) return;
+  craneState = advanceCrane(craneState);
+  syncCraneChrome();
+});
 mazeNext?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   if (!mazeState) return;
@@ -1466,6 +1553,18 @@ window.addEventListener("keydown", (event) => {
     if (event.code === "Escape") tideEdge = { ...tideEdge, pause: true };
     if (event.code === "Enter") tideEdge = { ...tideEdge, confirm: true };
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space"].includes(event.code)) event.preventDefault();
+    return;
+  }
+  if (mode === "crane") {
+    if (!craneState) return;
+    if (event.code === "ArrowLeft" || event.code === "KeyA") craneKeys.left = true;
+    if (event.code === "ArrowRight" || event.code === "KeyD") craneKeys.right = true;
+    if (event.code === "ArrowUp" || event.code === "KeyW") craneKeys.up = true;
+    if (event.code === "ArrowDown" || event.code === "KeyS") craneKeys.down = true;
+    if (!event.repeat && event.code === "Space") craneAction = true;
+    if (!event.repeat && event.code === "Escape") cranePause = true;
+    if (!event.repeat && event.code === "Enter") craneConfirm = true;
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space", "Enter"].includes(event.code)) event.preventDefault();
     return;
   }
   if (mode === "maze") {
@@ -1636,6 +1735,7 @@ window.addEventListener("keyup", (event) => {
     tideKeys.left = false;
     breakerKeys.left = false;
     mazeKeys.left = false;
+    craneKeys.left = false;
   }
   if (event.code === "ArrowRight" || event.code === "KeyD") {
     raceKeys.right = false;
@@ -1648,17 +1748,20 @@ window.addEventListener("keyup", (event) => {
     tideKeys.right = false;
     breakerKeys.right = false;
     mazeKeys.right = false;
+    craneKeys.right = false;
   }
   if (event.code === "ArrowUp" || event.code === "KeyW") {
     waddleKeys.up = false;
     tideKeys.up = false;
     mazeKeys.up = false;
+    craneKeys.up = false;
   }
   if (event.code === "ArrowDown" || event.code === "KeyS") {
     waddleKeys.down = false;
     skateKeys.crouch = false;
     tideKeys.down = false;
     mazeKeys.down = false;
+    craneKeys.down = false;
   }
   if (event.code === "Space" || event.code === "ArrowUp" || event.code === "KeyW") {
     rascalKeys.jump = false;
@@ -2092,6 +2195,59 @@ waddleSurface.addEventListener("pointerdown", () => {
   }
 });
 
+function cranePoint(event: PointerEvent): { x: number; y: number } {
+  const rect = craneSurface.getBoundingClientRect();
+  return {
+    x: ((event.clientX - rect.left) * craneSurface.width) / rect.width,
+    y: ((event.clientY - rect.top) * craneSurface.height) / rect.height,
+  };
+}
+
+craneSurface.addEventListener("pointerdown", (event) => {
+  if (mode !== "crane" || !craneState) return;
+  if (craneState.phase === "paused") {
+    cranePause = true;
+    return;
+  }
+  if (craneState.phase === "clear" || craneState.phase === "done") {
+    craneState = advanceCrane(craneState);
+    syncCraneChrome();
+    return;
+  }
+  const point = cranePoint(event);
+  const button = craneButtonAt(point.x, point.y);
+  if (button === "pause") {
+    cranePause = true;
+    return;
+  }
+  if (button === "up") {
+    craneHold.up = true;
+    return;
+  }
+  if (button === "down") {
+    craneHold.down = true;
+    return;
+  }
+  if (button === "action") {
+    craneAction = true;
+    return;
+  }
+  craneAim = point;
+});
+craneSurface.addEventListener("pointermove", (event) => {
+  if (mode !== "crane" || !craneAim) return;
+  craneAim = cranePoint(event);
+});
+craneSurface.addEventListener("pointerup", () => {
+  craneAim = null;
+  craneHold.up = false;
+  craneHold.down = false;
+});
+craneSurface.addEventListener("pointercancel", () => {
+  craneAim = null;
+  craneHold.up = false;
+  craneHold.down = false;
+});
 spotSurface.addEventListener("pointerdown", (event) => {
   if (touchClaims.has(event.pointerId)) return;
   if (mode !== "spot" || !spotState) return;
@@ -2531,6 +2687,19 @@ function frame(now: number): void {
     }
     drawEscape(escapeGfx, escapeState);
     syncEscapeChrome();
+  }
+  if (mode === "crane" && craneState) {
+    craneAcc += delta;
+    let steps = 0;
+    while (craneAcc >= STEP_MS && steps < 5) {
+      const input = craneInput();
+      if (input.confirm && (craneState.phase === "clear" || craneState.phase === "done")) craneState = advanceCrane(craneState);
+      else craneState = tickCrane(craneState, input, STEP_MS);
+      craneAcc -= STEP_MS;
+      steps += 1;
+    }
+    drawCrane(craneGfx, craneState);
+    syncCraneChrome();
   }
   if (mode === "maze" && mazeState) {
     mazeAcc += delta;
