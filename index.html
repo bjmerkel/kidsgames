@@ -13,6 +13,10 @@
     <section id="menu">
       <p class="emery">Emery is awesome</p>
       <h1>Kids Games</h1>
+      <button type="button" id="play-maze" class="game-card">
+        Corn Maze
+        <small>Collect hay and bright cones. 5 mazes.</small>
+      </button>
       <button type="button" id="play-breaker" class="game-card">
         Unicorn Breaker
         <small>Bounce the rainbow. Break the bricks. 5 levels.</small>
@@ -275,6 +279,20 @@
         </div>
         <div id="tide-pad">
           <button type="button" id="tide-next" hidden>Play again</button>
+        </div>
+      </div>
+    </section>
+    <section id="maze" hidden>
+      <header class="slim-head">
+        <button type="button" id="maze-games">Games</button>
+        <p id="maze-heading">Corn Maze</p>
+      </header>
+      <div id="maze-board">
+        <div id="maze-stage">
+          <canvas id="maze-canvas" width="480" height="720" aria-label="Corn Maze"></canvas>
+        </div>
+        <div id="maze-pad">
+          <button type="button" id="maze-next" hidden>Next maze</button>
         </div>
       </div>
     </section>

@@ -161,6 +161,7 @@ button:focus-visible {
 #escape,
 #hangman,
 #breaker,
+#maze,
 #settings {
   flex: 1 1 auto;
   width: 100%;
@@ -188,6 +189,7 @@ button:focus-visible {
 #escape[hidden],
 #hangman[hidden],
 #breaker[hidden],
+#maze[hidden],
 #settings[hidden],
 #race-picker[hidden],
 #race-pad[hidden],
@@ -237,7 +239,10 @@ button:focus-visible {
 #hangman-pad button[hidden],
 #breaker-next[hidden],
 #breaker-pad[hidden],
-#breaker-pad button[hidden] {
+#breaker-pad button[hidden],
+#maze-next[hidden],
+#maze-pad[hidden],
+#maze-pad button[hidden] {
   display: none !important;
 }
 
@@ -619,7 +624,8 @@ button:focus-visible {
 #tide-board,
 #escape-board,
 #hangman-board,
-#breaker-board {
+#breaker-board,
+#maze-board {
   flex: 1 1 auto;
   min-height: 0;
   width: min(480px, 100%);
@@ -633,7 +639,8 @@ button:focus-visible {
 #tide-stage,
 #escape-stage,
 #hangman-stage,
-#breaker-stage {
+#breaker-stage,
+#maze-stage {
   flex: 1 1 auto;
   width: 100%;
   min-height: 0;
@@ -646,7 +653,8 @@ button:focus-visible {
 #tide-pad,
 #escape-pad,
 #hangman-pad,
-#breaker-pad {
+#breaker-pad,
+#maze-pad {
   width: 100%;
   display: grid;
   gap: 8px;
@@ -656,7 +664,8 @@ button:focus-visible {
 #tide-next,
 #escape-next,
 #hangman-next,
-#breaker-next {
+#breaker-next,
+#maze-next {
   background: #f2c14e;
 }
 
@@ -1197,7 +1206,8 @@ button:focus-visible {
 #tide-board,
 #escape-board,
 #hangman-board,
-#breaker-board {
+#breaker-board,
+#maze-board {
     width: 100%;
     flex-direction: row;
     justify-content: center;
@@ -1209,7 +1219,8 @@ button:focus-visible {
 #tide-stage,
 #escape-stage,
 #hangman-stage,
-#breaker-stage {
+#breaker-stage,
+#maze-stage {
     width: auto;
     height: 100%;
     flex: 0 1 auto;
@@ -1222,7 +1233,8 @@ button:focus-visible {
 #tide-pad,
 #escape-pad,
 #hangman-pad,
-#breaker-pad {
+#breaker-pad,
+#maze-pad {
     width: min(220px, 34vw);
     align-self: flex-end;
   }
