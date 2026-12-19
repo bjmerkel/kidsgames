@@ -45,7 +45,7 @@ describe("yard crane", () => {
     expect(state.toast).toBe("Got it!");
 
     const pad = state.pads[0];
-    state = steer(state, pad.x + pad.w / 2, pad.y - 8);
+    state = steer(state, pad.x + pad.w / 2, pad.y - 80);
     state = step(state, { action: true });
     expect(state.holding).toBe(null);
     expect(state.walls[0].placed).toBe(true);
