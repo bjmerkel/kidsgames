@@ -13,6 +13,10 @@
     <section id="menu">
       <p class="emery">Emery is awesome</p>
       <h1>Kids Games</h1>
+      <button type="button" id="play-breaker" class="game-card">
+        Unicorn Breaker
+        <small>Bounce the rainbow. Break the bricks. 5 levels.</small>
+      </button>
       <button type="button" id="play-pattern-christmas" class="game-card">
         Christmas Pals
         <small>What comes next? 10 holiday rows.</small>
@@ -271,6 +275,20 @@
         </div>
         <div id="tide-pad">
           <button type="button" id="tide-next" hidden>Play again</button>
+        </div>
+      </div>
+    </section>
+    <section id="breaker" hidden>
+      <header class="slim-head">
+        <button type="button" id="breaker-games">Games</button>
+        <p id="breaker-heading">Unicorn Breaker</p>
+      </header>
+      <div id="breaker-board">
+        <div id="breaker-stage">
+          <canvas id="breaker-canvas" width="480" height="720" aria-label="Unicorn Breaker"></canvas>
+        </div>
+        <div id="breaker-pad">
+          <button type="button" id="breaker-next" hidden>Next sky</button>
         </div>
       </div>
     </section>
