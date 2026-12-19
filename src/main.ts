@@ -42,6 +42,8 @@ import { choiceAt, pauseAt } from "./pattern/levels";
 import { advancePattern, blankPatternInput, startPattern, tickPattern, type PatternInput, type PatternState } from "./pattern/sim";
 import { drawEscape } from "./escape/draw";
 import { advanceEscape, blankEscapeInput, createEscape, tickEscape, type EscapeInput, type EscapeState } from "./escape/sim";
+import { drawBreaker } from "./breaker/draw";
+import { BREAKER_LEVELS, advanceBreaker, blankBreakerInput, createBreaker, pauseAt as breakerPauseAt, tickBreaker, type BreakerState } from "./breaker/sim";
 import { drawHangman } from "./hangman/draw";
 import { difficultyMeta, hitHangman } from "./hangman/words";
 import { advanceHangman, blankHangmanInput, startHangman, tickHangman, type HangmanInput, type HangmanState } from "./hangman/sim";
@@ -206,6 +208,17 @@ const hangmanSection = document.querySelector<HTMLElement>("#hangman");
 const hangmanHeading = document.querySelector<HTMLElement>("#hangman-heading");
 const hangmanNext = document.querySelector<HTMLButtonElement>("#hangman-next");
 const hangmanPad = document.querySelector<HTMLElement>("#hangman-pad");
+const breakerCanvas = document.querySelector<HTMLCanvasElement>("#breaker-canvas");
+if (!breakerCanvas) throw new Error("missing breaker canvas");
+const breakerSurface: HTMLCanvasElement = breakerCanvas;
+const breakerContext = breakerCanvas.getContext("2d");
+if (!breakerContext) throw new Error("missing breaker context");
+const breakerGfx: CanvasRenderingContext2D = breakerContext;
+const breakerStage = document.querySelector<HTMLElement>("#breaker-stage");
+const breakerSection = document.querySelector<HTMLElement>("#breaker");
+const breakerHeading = document.querySelector<HTMLElement>("#breaker-heading");
+const breakerNext = document.querySelector<HTMLButtonElement>("#breaker-next");
+const breakerPad = document.querySelector<HTMLElement>("#breaker-pad");
 const burstCanvas = document.querySelector<HTMLCanvasElement>("#burst-canvas");
 if (!burstCanvas) throw new Error("missing burst canvas");
 const burstSurface: HTMLCanvasElement = burstCanvas;
@@ -255,7 +268,7 @@ let cam = cameraTop(state.crab.y, state.level.height, VIEW_H);
 let last = performance.now();
 let acc = 0;
 
-type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "settings";
+type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "settings";
 let mode: Mode = "menu";
 let raceScreen: "select" | "play" = "select";
 let selectedId = "woody";
@@ -297,6 +310,13 @@ let escapeAcc = 0;
 let escapeQueue: EscapeInput[] = [];
 let hangmanState: HangmanState | null = null;
 let hangmanAcc = 0;
+let breakerState: BreakerState | null = null;
+let breakerAcc = 0;
+const breakerKeys = { left: false, right: false };
+let breakerAim: number | null = null;
+let breakerLaunch = false;
+let breakerPause = false;
+let breakerConfirm = false;
 let hangmanQueue: HangmanInput[] = [];
 let patternAcc = 0;
 let patternEdge = blankPatternInput();
@@ -397,6 +417,7 @@ function fit(): void {
   fitBox(patternStage, patternSurface);
   fitBox(escapeStage, escapeSurface);
   fitBox(hangmanStage, hangmanSurface);
+  fitBox(breakerStage, breakerSurface);
   fitBox(tideStage, tideSurface);
   fitBox(burstStage, burstSurface);
   fitBox(huntStage, huntSurface);
@@ -418,6 +439,7 @@ if (spotStage) new ResizeObserver(() => fitBox(spotStage, spotSurface)).observe(
 if (patternStage) new ResizeObserver(() => fitBox(patternStage, patternSurface)).observe(patternStage);
 if (escapeStage) new ResizeObserver(() => fitBox(escapeStage, escapeSurface)).observe(escapeStage);
 if (hangmanStage) new ResizeObserver(() => fitBox(hangmanStage, hangmanSurface)).observe(hangmanStage);
+if (breakerStage) new ResizeObserver(() => fitBox(breakerStage, breakerSurface)).observe(breakerStage);
 if (tideStage) new ResizeObserver(() => fitBox(tideStage, tideSurface)).observe(tideStage);
 if (burstStage) new ResizeObserver(() => fitBox(burstStage, burstSurface)).observe(burstStage);
 if (huntStage) new ResizeObserver(() => fitBox(huntStage, huntSurface)).observe(huntStage);
@@ -437,6 +459,7 @@ function show(next: Mode): void {
   if (patternSection) patternSection.hidden = next !== "pattern";
   if (escapeSection) escapeSection.hidden = next !== "escape";
   if (hangmanSection) hangmanSection.hidden = next !== "hangman";
+  if (breakerSection) breakerSection.hidden = next !== "breaker";
   if (tideSection) tideSection.hidden = next !== "tide";
   if (burstSection) burstSection.hidden = next !== "burst";
   if (huntSection) huntSection.hidden = next !== "hunt";
@@ -455,6 +478,7 @@ function show(next: Mode): void {
     pattern: "Pattern Pals",
     escape: "Escape Room",
     hangman: "Hangman",
+    breaker: "Unicorn Breaker",
     tide: "Treasure Tide",
     burst: "Berry Burst",
     hunt: "Word Hunt",
@@ -479,6 +503,7 @@ function show(next: Mode): void {
   if (next === "pattern") openPattern();
   if (next === "escape") openEscape();
   if (next === "hangman") openHangman();
+  if (next === "breaker") openBreaker();
   if (next === "tide") openTide();
   if (next === "burst") openBurst();
   if (next === "hunt") openHunt();
@@ -858,6 +883,45 @@ function queueEscape(partial: Partial<EscapeInput>): void {
   escapeQueue.push({ ...blankEscapeInput(), ...partial });
 }
 
+function openBreaker(): void {
+  breakerState = createBreaker();
+  breakerAcc = 0;
+  breakerAim = null;
+  breakerLaunch = false;
+  breakerPause = false;
+  breakerConfirm = false;
+  breakerKeys.left = false;
+  breakerKeys.right = false;
+  syncBreakerChrome();
+}
+
+function syncBreakerChrome(): void {
+  if (!breakerState) return;
+  const level = BREAKER_LEVELS[breakerState.levelIndex];
+  if (breakerHeading) breakerHeading.textContent = breakerState.phase === "done" ? "Unicorn Breaker" : `${breakerState.levelIndex + 1}. ${level.name}`;
+  const live = breakerState.phase === "playing" || breakerState.phase === "paused";
+  if (breakerPad) breakerPad.hidden = live;
+  if (breakerNext) {
+    breakerNext.hidden = live;
+    breakerNext.textContent = breakerState.phase === "done" ? "Play again" : breakerState.levelIndex >= 4 ? "The last sky" : "Next sky";
+  }
+}
+
+function breakerInput() {
+  const input = {
+    ...blankBreakerInput(),
+    dx: (breakerKeys.right ? 1 : 0) - (breakerKeys.left ? 1 : 0),
+    aimX: breakerAim,
+    launch: breakerLaunch,
+    pause: breakerPause,
+    confirm: breakerConfirm,
+  };
+  breakerLaunch = false;
+  breakerPause = false;
+  breakerConfirm = false;
+  return input;
+}
+
 function openHangman(): void {
   hangmanState = startHangman("easy");
   hangmanAcc = 0;
@@ -1093,6 +1157,7 @@ if (christmasButton) bindMenuCard(christmasButton, () => {
   show("pattern");
 });
 menuCard("#play-escape", "escape");
+menuCard("#play-breaker", "breaker");
 menuCard("#play-hangman", "hangman");
 menuCard("#play-tide", "tide");
 menuCard("#play-crab", "crab");
@@ -1164,6 +1229,10 @@ document.querySelector("#escape-games")?.addEventListener("pointerdown", (event)
   show("menu");
 });
 document.querySelector("#hangman-games")?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  show("menu");
+});
+document.querySelector("#breaker-games")?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   show("menu");
 });
@@ -1284,6 +1353,12 @@ skateNext?.addEventListener("pointerdown", (event) => {
   skateState = advanceSkate(skateState);
   syncSkateChrome();
 });
+breakerNext?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  if (!breakerState) return;
+  breakerState = advanceBreaker(breakerState);
+  syncBreakerChrome();
+});
 
 if (tuneTabs && tuneForm) {
   mountLevelSettings(tuneTabs, tuneForm, tunes, defaultTunes(LEVELS), (next) => {
@@ -1305,6 +1380,16 @@ window.addEventListener("keydown", (event) => {
     if (event.code === "Escape") tideEdge = { ...tideEdge, pause: true };
     if (event.code === "Enter") tideEdge = { ...tideEdge, confirm: true };
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space"].includes(event.code)) event.preventDefault();
+    return;
+  }
+  if (mode === "breaker") {
+    if (!breakerState) return;
+    if (event.code === "ArrowLeft" || event.code === "KeyA") breakerKeys.left = true;
+    if (event.code === "ArrowRight" || event.code === "KeyD") breakerKeys.right = true;
+    if (event.code === "Space") breakerLaunch = true;
+    if (event.code === "Escape") breakerPause = true;
+    if (event.code === "Enter") breakerConfirm = true;
+    if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD", "Space", "Enter"].includes(event.code)) event.preventDefault();
     return;
   }
   if (mode === "hangman") {
@@ -1452,6 +1537,7 @@ window.addEventListener("keyup", (event) => {
     waddleKeys.left = false;
     skateKeys.left = false;
     tideKeys.left = false;
+    breakerKeys.left = false;
   }
   if (event.code === "ArrowRight" || event.code === "KeyD") {
     raceKeys.right = false;
@@ -1462,6 +1548,7 @@ window.addEventListener("keyup", (event) => {
     waddleKeys.right = false;
     skateKeys.right = false;
     tideKeys.right = false;
+    breakerKeys.right = false;
   }
   if (event.code === "ArrowUp" || event.code === "KeyW") {
     waddleKeys.up = false;
@@ -1961,6 +2048,44 @@ escapeSurface.addEventListener("pointerdown", (event) => {
     y: ((event.clientY - rect.top) * escapeSurface.height) / rect.height,
   });
 });
+function breakerPoint(event: PointerEvent): { x: number; y: number } {
+  const rect = breakerSurface.getBoundingClientRect();
+  return {
+    x: ((event.clientX - rect.left) * breakerSurface.width) / rect.width,
+    y: ((event.clientY - rect.top) * breakerSurface.height) / rect.height,
+  };
+}
+
+breakerSurface.addEventListener("pointerdown", (event) => {
+  if (touchClaims.has(event.pointerId)) return;
+  if (mode !== "breaker" || !breakerState) return;
+  if (breakerState.phase === "paused") {
+    breakerPause = true;
+    return;
+  }
+  if (breakerState.phase === "clear" || breakerState.phase === "done") {
+    breakerState = advanceBreaker(breakerState);
+    syncBreakerChrome();
+    return;
+  }
+  const point = breakerPoint(event);
+  if (breakerPauseAt(point.x, point.y)) {
+    breakerPause = true;
+    return;
+  }
+  breakerAim = point.x;
+  if (breakerState.stuck) breakerLaunch = true;
+});
+breakerSurface.addEventListener("pointermove", (event) => {
+  if (mode !== "breaker" || !breakerState || breakerAim == null) return;
+  breakerAim = breakerPoint(event).x;
+});
+breakerSurface.addEventListener("pointerup", () => {
+  breakerAim = null;
+});
+breakerSurface.addEventListener("pointercancel", () => {
+  breakerAim = null;
+});
 hangmanSurface.addEventListener("pointerdown", (event) => {
   if (touchClaims.has(event.pointerId)) return;
   if (mode !== "hangman" || !hangmanState) return;
@@ -2284,6 +2409,19 @@ function frame(now: number): void {
     }
     drawEscape(escapeGfx, escapeState);
     syncEscapeChrome();
+  }
+  if (mode === "breaker" && breakerState) {
+    breakerAcc += delta;
+    let steps = 0;
+    while (breakerAcc >= STEP_MS && steps < 5) {
+      const input = breakerInput();
+      if (input.confirm && (breakerState.phase === "clear" || breakerState.phase === "done")) breakerState = advanceBreaker(breakerState);
+      else breakerState = tickBreaker(breakerState, input, STEP_MS);
+      breakerAcc -= STEP_MS;
+      steps += 1;
+    }
+    drawBreaker(breakerGfx, breakerState);
+    syncBreakerChrome();
   }
   if (mode === "hangman" && hangmanState) {
     hangmanAcc += delta;
