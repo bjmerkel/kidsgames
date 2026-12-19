@@ -44,6 +44,8 @@ import { drawEscape } from "./escape/draw";
 import { advanceEscape, blankEscapeInput, createEscape, tickEscape, type EscapeInput, type EscapeState } from "./escape/sim";
 import { drawBreaker } from "./breaker/draw";
 import { BREAKER_LEVELS, advanceBreaker, blankBreakerInput, createBreaker, pauseAt as breakerPauseAt, tickBreaker, type BreakerState } from "./breaker/sim";
+import { drawMaze } from "./maze/draw";
+import { MAZE_LEVELS, advanceMaze, blankMazeInput, createMaze, pauseAt as mazePauseAt, tickMaze, type MazeState } from "./maze/sim";
 import { drawHangman } from "./hangman/draw";
 import { difficultyMeta, hitHangman } from "./hangman/words";
 import { advanceHangman, blankHangmanInput, startHangman, tickHangman, type HangmanInput, type HangmanState } from "./hangman/sim";
@@ -219,6 +221,17 @@ const breakerSection = document.querySelector<HTMLElement>("#breaker");
 const breakerHeading = document.querySelector<HTMLElement>("#breaker-heading");
 const breakerNext = document.querySelector<HTMLButtonElement>("#breaker-next");
 const breakerPad = document.querySelector<HTMLElement>("#breaker-pad");
+const mazeCanvas = document.querySelector<HTMLCanvasElement>("#maze-canvas");
+if (!mazeCanvas) throw new Error("missing maze canvas");
+const mazeSurface: HTMLCanvasElement = mazeCanvas;
+const mazeContext = mazeCanvas.getContext("2d");
+if (!mazeContext) throw new Error("missing maze context");
+const mazeGfx: CanvasRenderingContext2D = mazeContext;
+const mazeStage = document.querySelector<HTMLElement>("#maze-stage");
+const mazeSection = document.querySelector<HTMLElement>("#maze");
+const mazeHeading = document.querySelector<HTMLElement>("#maze-heading");
+const mazeNext = document.querySelector<HTMLButtonElement>("#maze-next");
+const mazePad = document.querySelector<HTMLElement>("#maze-pad");
 const burstCanvas = document.querySelector<HTMLCanvasElement>("#burst-canvas");
 if (!burstCanvas) throw new Error("missing burst canvas");
 const burstSurface: HTMLCanvasElement = burstCanvas;
@@ -268,7 +281,7 @@ let cam = cameraTop(state.crab.y, state.level.height, VIEW_H);
 let last = performance.now();
 let acc = 0;
 
-type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "settings";
+type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "settings";
 let mode: Mode = "menu";
 let raceScreen: "select" | "play" = "select";
 let selectedId = "woody";
@@ -317,6 +330,15 @@ let breakerAim: number | null = null;
 let breakerLaunch = false;
 let breakerPause = false;
 let breakerConfirm = false;
+let mazeState: MazeState | null = null;
+let mazeAcc = 0;
+const mazeKeys = { up: false, down: false, left: false, right: false };
+let mazePause = false;
+let mazeConfirm = false;
+const mazeFingers = new Map<number, RunnerFinger>();
+const mazeTouch = new TouchPad([], () => {
+  mazePause = true;
+});
 let hangmanQueue: HangmanInput[] = [];
 let patternAcc = 0;
 let patternEdge = blankPatternInput();
@@ -418,6 +440,7 @@ function fit(): void {
   fitBox(escapeStage, escapeSurface);
   fitBox(hangmanStage, hangmanSurface);
   fitBox(breakerStage, breakerSurface);
+  fitBox(mazeStage, mazeSurface);
   fitBox(tideStage, tideSurface);
   fitBox(burstStage, burstSurface);
   fitBox(huntStage, huntSurface);
@@ -440,6 +463,7 @@ if (patternStage) new ResizeObserver(() => fitBox(patternStage, patternSurface))
 if (escapeStage) new ResizeObserver(() => fitBox(escapeStage, escapeSurface)).observe(escapeStage);
 if (hangmanStage) new ResizeObserver(() => fitBox(hangmanStage, hangmanSurface)).observe(hangmanStage);
 if (breakerStage) new ResizeObserver(() => fitBox(breakerStage, breakerSurface)).observe(breakerStage);
+if (mazeStage) new ResizeObserver(() => fitBox(mazeStage, mazeSurface)).observe(mazeStage);
 if (tideStage) new ResizeObserver(() => fitBox(tideStage, tideSurface)).observe(tideStage);
 if (burstStage) new ResizeObserver(() => fitBox(burstStage, burstSurface)).observe(burstStage);
 if (huntStage) new ResizeObserver(() => fitBox(huntStage, huntSurface)).observe(huntStage);
@@ -460,6 +484,7 @@ function show(next: Mode): void {
   if (escapeSection) escapeSection.hidden = next !== "escape";
   if (hangmanSection) hangmanSection.hidden = next !== "hangman";
   if (breakerSection) breakerSection.hidden = next !== "breaker";
+  if (mazeSection) mazeSection.hidden = next !== "maze";
   if (tideSection) tideSection.hidden = next !== "tide";
   if (burstSection) burstSection.hidden = next !== "burst";
   if (huntSection) huntSection.hidden = next !== "hunt";
@@ -479,6 +504,7 @@ function show(next: Mode): void {
     escape: "Escape Room",
     hangman: "Hangman",
     breaker: "Unicorn Breaker",
+    maze: "Corn Maze",
     tide: "Treasure Tide",
     burst: "Berry Burst",
     hunt: "Word Hunt",
@@ -504,6 +530,7 @@ function show(next: Mode): void {
   if (next === "escape") openEscape();
   if (next === "hangman") openHangman();
   if (next === "breaker") openBreaker();
+  if (next === "maze") openMaze();
   if (next === "tide") openTide();
   if (next === "burst") openBurst();
   if (next === "hunt") openHunt();
@@ -907,6 +934,54 @@ function syncBreakerChrome(): void {
   }
 }
 
+function openMaze(): void {
+  mazeState = createMaze();
+  mazeAcc = 0;
+  mazePause = false;
+  mazeConfirm = false;
+  mazeKeys.up = false;
+  mazeKeys.down = false;
+  mazeKeys.left = false;
+  mazeKeys.right = false;
+  mazeTouch.clear();
+  mazeFingers.clear();
+  syncMazeChrome();
+}
+
+function syncMazeChrome(): void {
+  if (!mazeState) return;
+  const level = MAZE_LEVELS[mazeState.levelIndex];
+  if (mazeHeading) mazeHeading.textContent = mazeState.phase === "done" ? "Corn Maze" : `${mazeState.levelIndex + 1}. ${level.name}`;
+  const live = mazeState.phase === "playing" || mazeState.phase === "paused";
+  if (mazePad) mazePad.hidden = live;
+  if (mazeNext) {
+    mazeNext.hidden = live;
+    mazeNext.textContent = mazeState.phase === "done" ? "Play again" : mazeState.levelIndex >= 4 ? "The last maze" : "Next maze";
+  }
+}
+
+function mazeSlide(): { dx: number; dy: number } {
+  for (const finger of mazeFingers.values()) {
+    const dir = slideDirection(finger.x0, finger.y0, finger.x, finger.y);
+    if (dir.dx || dir.dy) return dir;
+  }
+  return { dx: 0, dy: 0 };
+}
+
+function mazeInput() {
+  const slide = mazeSlide();
+  const input = {
+    ...blankMazeInput(),
+    dx: (mazeKeys.right || slide.dx > 0 ? 1 : 0) - (mazeKeys.left || slide.dx < 0 ? 1 : 0),
+    dy: (mazeKeys.down || slide.dy > 0 ? 1 : 0) - (mazeKeys.up || slide.dy < 0 ? 1 : 0),
+    pause: mazePause,
+    confirm: mazeConfirm,
+  };
+  mazePause = false;
+  mazeConfirm = false;
+  return input;
+}
+
 function breakerInput() {
   const input = {
     ...blankBreakerInput(),
@@ -1157,6 +1232,7 @@ if (christmasButton) bindMenuCard(christmasButton, () => {
   show("pattern");
 });
 menuCard("#play-escape", "escape");
+menuCard("#play-maze", "maze");
 menuCard("#play-breaker", "breaker");
 menuCard("#play-hangman", "hangman");
 menuCard("#play-tide", "tide");
@@ -1233,6 +1309,10 @@ document.querySelector("#hangman-games")?.addEventListener("pointerdown", (event
   show("menu");
 });
 document.querySelector("#breaker-games")?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  show("menu");
+});
+document.querySelector("#maze-games")?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   show("menu");
 });
@@ -1359,6 +1439,12 @@ breakerNext?.addEventListener("pointerdown", (event) => {
   breakerState = advanceBreaker(breakerState);
   syncBreakerChrome();
 });
+mazeNext?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  if (!mazeState) return;
+  mazeState = advanceMaze(mazeState);
+  syncMazeChrome();
+});
 
 if (tuneTabs && tuneForm) {
   mountLevelSettings(tuneTabs, tuneForm, tunes, defaultTunes(LEVELS), (next) => {
@@ -1380,6 +1466,17 @@ window.addEventListener("keydown", (event) => {
     if (event.code === "Escape") tideEdge = { ...tideEdge, pause: true };
     if (event.code === "Enter") tideEdge = { ...tideEdge, confirm: true };
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space"].includes(event.code)) event.preventDefault();
+    return;
+  }
+  if (mode === "maze") {
+    if (!mazeState) return;
+    if (event.code === "ArrowLeft" || event.code === "KeyA") mazeKeys.left = true;
+    if (event.code === "ArrowRight" || event.code === "KeyD") mazeKeys.right = true;
+    if (event.code === "ArrowUp" || event.code === "KeyW") mazeKeys.up = true;
+    if (event.code === "ArrowDown" || event.code === "KeyS") mazeKeys.down = true;
+    if (!event.repeat && event.code === "Escape") mazePause = true;
+    if (!event.repeat && event.code === "Enter") mazeConfirm = true;
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Enter"].includes(event.code)) event.preventDefault();
     return;
   }
   if (mode === "breaker") {
@@ -1538,6 +1635,7 @@ window.addEventListener("keyup", (event) => {
     skateKeys.left = false;
     tideKeys.left = false;
     breakerKeys.left = false;
+    mazeKeys.left = false;
   }
   if (event.code === "ArrowRight" || event.code === "KeyD") {
     raceKeys.right = false;
@@ -1549,15 +1647,18 @@ window.addEventListener("keyup", (event) => {
     skateKeys.right = false;
     tideKeys.right = false;
     breakerKeys.right = false;
+    mazeKeys.right = false;
   }
   if (event.code === "ArrowUp" || event.code === "KeyW") {
     waddleKeys.up = false;
     tideKeys.up = false;
+    mazeKeys.up = false;
   }
   if (event.code === "ArrowDown" || event.code === "KeyS") {
     waddleKeys.down = false;
     skateKeys.crouch = false;
     tideKeys.down = false;
+    mazeKeys.down = false;
   }
   if (event.code === "Space" || event.code === "ArrowUp" || event.code === "KeyW") {
     rascalKeys.jump = false;
@@ -1948,6 +2049,14 @@ bindPad(burstSurface, burstTouch, {
   paused: () => burstState?.phase === "paused",
   resume: () => { burstEdge = { ...burstEdge, pause: true }; },
 });
+bindPad(mazeSurface, mazeTouch, {
+  active: () => mode === "maze" && !!mazeState,
+  armed: () => mazeState?.phase === "playing",
+  paused: () => mazeState?.phase === "paused",
+  resume: () => { mazePause = true; },
+  fingers: mazeFingers,
+  allow: (x, y) => !mazePauseAt(x, y),
+});
 bindPad(tideSurface, tideTouch, {
   active: () => mode === "tide" && !!tideState,
   armed: () => tideState?.phase === "playing",
@@ -2056,6 +2165,19 @@ function breakerPoint(event: PointerEvent): { x: number; y: number } {
   };
 }
 
+mazeSurface.addEventListener("pointerdown", (event) => {
+  if (touchClaims.has(event.pointerId)) return;
+  if (mode !== "maze" || !mazeState) return;
+  if (mazeState.phase === "clear" || mazeState.phase === "done") {
+    mazeState = advanceMaze(mazeState);
+    syncMazeChrome();
+    return;
+  }
+  const rect = mazeSurface.getBoundingClientRect();
+  const x = ((event.clientX - rect.left) * mazeSurface.width) / rect.width;
+  const y = ((event.clientY - rect.top) * mazeSurface.height) / rect.height;
+  if (mazeState.phase === "playing" && mazePauseAt(x, y)) mazePause = true;
+});
 breakerSurface.addEventListener("pointerdown", (event) => {
   if (touchClaims.has(event.pointerId)) return;
   if (mode !== "breaker" || !breakerState) return;
@@ -2409,6 +2531,19 @@ function frame(now: number): void {
     }
     drawEscape(escapeGfx, escapeState);
     syncEscapeChrome();
+  }
+  if (mode === "maze" && mazeState) {
+    mazeAcc += delta;
+    let steps = 0;
+    while (mazeAcc >= STEP_MS && steps < 5) {
+      const input = mazeInput();
+      if (input.confirm && (mazeState.phase === "clear" || mazeState.phase === "done")) mazeState = advanceMaze(mazeState);
+      else mazeState = tickMaze(mazeState, input, STEP_MS);
+      mazeAcc -= STEP_MS;
+      steps += 1;
+    }
+    drawMaze(mazeGfx, mazeState);
+    syncMazeChrome();
   }
   if (mode === "breaker" && breakerState) {
     breakerAcc += delta;
