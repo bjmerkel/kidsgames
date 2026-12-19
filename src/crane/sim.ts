@@ -211,7 +211,7 @@ function wallCenter(wall: CraneWall): { x: number; y: number } {
 
 function padFor(state: CraneState, wall: CraneWall): { pad: CranePad; y: number } | undefined {
   const cx = wall.x + wall.w / 2;
-  const pad = state.pads.find((item) => cx >= item.x - 10 && cx <= item.x + item.w + 10 && wall.y + wall.h >= item.y - 36 && wall.y <= item.y + 16);
+  const pad = state.pads.find((item) => cx >= item.x - 10 && cx <= item.x + item.w + 10 && wall.y <= item.y + 16);
   if (!pad) return undefined;
   const stacked = state.walls.filter((other) => other.placed && Math.abs(other.x + other.w / 2 - (pad.x + pad.w / 2)) < 24).length;
   return { pad, y: pad.y - wall.h * (stacked + 1) };
