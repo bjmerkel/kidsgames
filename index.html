@@ -13,6 +13,10 @@
     <section id="menu">
       <p class="emery">Emery is awesome</p>
       <h1>Kids Games</h1>
+      <button type="button" id="play-crane" class="game-card">
+        Yard Crane
+        <small>Pick up walls. Swing the wrecking ball. 5 jobs.</small>
+      </button>
       <button type="button" id="play-maze" class="game-card">
         Corn Maze
         <small>Collect hay and bright cones. 5 mazes.</small>
@@ -279,6 +283,20 @@
         </div>
         <div id="tide-pad">
           <button type="button" id="tide-next" hidden>Play again</button>
+        </div>
+      </div>
+    </section>
+    <section id="crane" hidden>
+      <header class="slim-head">
+        <button type="button" id="crane-games">Games</button>
+        <p id="crane-heading">Yard Crane</p>
+      </header>
+      <div id="crane-board">
+        <div id="crane-stage">
+          <canvas id="crane-canvas" width="480" height="720" aria-label="Yard Crane"></canvas>
+        </div>
+        <div id="crane-pad">
+          <button type="button" id="crane-next" hidden>Next job</button>
         </div>
       </div>
     </section>

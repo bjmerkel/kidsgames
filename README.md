@@ -1,6 +1,6 @@
 # Kids Games
 
-Eighteen games live here. From the first screen, pick one.
+Nineteen games live here. From the first screen, pick one.
 
 Emery is awesome.
 
@@ -35,6 +35,12 @@ Lamp Isle: talk to the parrot, then light lamps 1, then 3, then 2. Stone Isle: p
 A chalkboard word game with three grade levels. Tap Easy (4th grade), Medium (5th grade), or Hard (6th grade) at the top to switch anytime. Each round deals five shuffled words with a topic and a short clue. Tap a letter on the screen or type A to Z to guess.
 
 You have six tries per word. A right guess fills every matching blank and turns the key green. A miss draws the next part of the chalk figure. Hint reveals one hidden letter once per word. Solving a word earns 100 points plus 15 for each try left (minus 25 if Hint was used). Missing all six tries shows the word in red so you can learn it and move to the next word.
+
+## Yard Crane
+
+Drive a yard crane. Pick up walls with the hook and set them on the gold pads. On wrecking jobs, swing the ball and knock the bricks down. Later jobs mix both. Drag a finger, or use the arrow keys. Up, Down, and Grab sit on the picture. Space grabs, drops, or swings. Pause sits on the picture.
+
+The score carries from job to job. A wall on a pad is 20. A knocked brick is 10. The five jobs are Stack Walls, Wrecking Ball, Bridge Walls, Clear the Yard, and Big Job.
 
 ## Corn Maze
 
@@ -152,6 +158,7 @@ Then open the local address Vite prints. `npm test` runs the rules. `npm run bui
 - In Silk Spot, tap a change in either picture. Hint and Pause sit on the picture. H or Hint circles one change you still need.
 - In Treasure Tide, tap Up, Down, Left, or Right, or slide a finger on the picture, to walk. Arrow keys walk too. Tap Look, or Space, to use what is in front of you. The top line says the next step. A green Sail boat takes you to the next island. Chart, or M, opens the map. The red mark is the next clue.
 - In Hangman, tap a letter on the picture or type A to Z to guess. Tap Easy, Medium, or Hard (or press 1, 2, or 3) to switch grade levels. Hint reveals one hidden letter per word. Enter moves to the next word. Pause sits on the picture.
+- In Yard Crane, drag a finger or use the arrow keys to move the crane. Tap Grab, Drop, or Swing, or press Space. Up and Down move the hook. Pause sits on the picture.
 - In Corn Maze, slide a finger or use the arrow keys to walk. Collect hay bales and bright ice cream cones. Stay away from dark ice cream cones. Pause sits on the picture.
 - In Unicorn Breaker, slide the unicorn with a finger or the arrow keys. Tap or Space to bounce the rainbow. Pause sits on the picture.
 - In Escape Room, pick Five rooms or Christmas five. Tap a note to read it. Tap the numbers, then Open. Number keys type too. Backspace erases one. Enter opens the lock. Pause sits on the picture.
