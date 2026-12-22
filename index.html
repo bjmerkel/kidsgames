@@ -23,7 +23,7 @@
       </button>
       <button type="button" id="play-hero" class="game-card">
         Note Hero
-        <small>Tap the notes. 10 songs that get harder.</small>
+        <small>Tap the notes. 15 songs that get harder.</small>
       </button>
       <button type="button" id="play-crane" class="game-card">
         Yard Crane
@@ -333,7 +333,10 @@
       </header>
       <div id="hero-board">
         <div id="hero-stage">
-          <canvas id="hero-canvas" width="480" height="720" aria-label="Note Hero"></canvas>
+          <div id="hero-frame">
+            <canvas id="hero-world" width="480" height="720" aria-hidden="true"></canvas>
+            <canvas id="hero-canvas" width="480" height="720" aria-label="Note Hero"></canvas>
+          </div>
         </div>
         <div id="hero-pad">
           <button type="button" id="hero-next" hidden>Next song</button>

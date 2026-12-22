@@ -50,6 +50,7 @@ import { drawCrane } from "./crane/draw";
 import { CRANE_JOBS, advanceCrane, blankCraneInput, craneButtonAt, createCrane, tickCrane, type CraneState } from "./crane/sim";
 import { drawHero } from "./hero/draw";
 import { HERO_LEVELS, advanceHero, blankHeroInput, createHero, laneAt, pauseAt as heroPauseAt, tickHero, type HeroState } from "./hero/sim";
+import { mountHeroView } from "./hero/view";
 import { drawPups } from "./pups/draw";
 import { PUP_MISSIONS, advancePups, blankPupInput, createPups, pauseAt as pupPauseAt, rescueAt, tickPups, type PupState } from "./pups/sim";
 import { drawHat } from "./hat/draw";
@@ -262,6 +263,12 @@ const heroSection = document.querySelector<HTMLElement>("#hero");
 const heroHeading = document.querySelector<HTMLElement>("#hero-heading");
 const heroNext = document.querySelector<HTMLButtonElement>("#hero-next");
 const heroPad = document.querySelector<HTMLElement>("#hero-pad");
+const heroWorld = document.querySelector<HTMLCanvasElement>("#hero-world");
+if (!heroWorld) throw new Error("missing hero world");
+const heroView = mountHeroView(heroWorld);
+const heroFrameQuery = document.querySelector("#hero-frame");
+if (!(heroFrameQuery instanceof HTMLElement)) throw new Error("missing hero frame");
+const heroFrame: HTMLElement = heroFrameQuery;
 const pupsCanvas = document.querySelector<HTMLCanvasElement>("#pups-canvas");
 if (!pupsCanvas) throw new Error("missing pups canvas");
 const pupsSurface: HTMLCanvasElement = pupsCanvas;
@@ -402,7 +409,9 @@ let craneAim: { x: number; y: number } | null = null;
 let heroState: HeroState | null = null;
 let heroAcc = 0;
 const heroLanes = [false, false, false, false];
+const heroKeys = [false, false, false, false];
 const heroTap = [false, false, false, false];
+const heroPointers = new Map<number, number>();
 let heroPause = false;
 let heroConfirm = false;
 let pupsState: PupState | null = null;
@@ -528,7 +537,7 @@ function fit(): void {
   fitBox(breakerStage, breakerSurface);
   fitBox(mazeStage, mazeSurface);
   fitBox(craneStage, craneSurface);
-  fitBox(heroStage, heroSurface);
+  fitBox(heroStage, heroFrame);
   fitBox(pupsStage, pupsSurface);
   fitBox(hatStage, hatSurface);
   fitBox(tideStage, tideSurface);
@@ -555,7 +564,7 @@ if (hangmanStage) new ResizeObserver(() => fitBox(hangmanStage, hangmanSurface))
 if (breakerStage) new ResizeObserver(() => fitBox(breakerStage, breakerSurface)).observe(breakerStage);
 if (mazeStage) new ResizeObserver(() => fitBox(mazeStage, mazeSurface)).observe(mazeStage);
 if (craneStage) new ResizeObserver(() => fitBox(craneStage, craneSurface)).observe(craneStage);
-if (heroStage) new ResizeObserver(() => fitBox(heroStage, heroSurface)).observe(heroStage);
+if (heroStage) new ResizeObserver(() => fitBox(heroStage, heroFrame)).observe(heroStage);
 if (pupsStage) new ResizeObserver(() => fitBox(pupsStage, pupsSurface)).observe(pupsStage);
 if (hatStage) new ResizeObserver(() => fitBox(hatStage, hatSurface)).observe(hatStage);
 if (tideStage) new ResizeObserver(() => fitBox(tideStage, tideSurface)).observe(tideStage);
@@ -1147,6 +1156,11 @@ function openHero(): void {
   heroLanes[1] = false;
   heroLanes[2] = false;
   heroLanes[3] = false;
+  heroKeys[0] = false;
+  heroKeys[1] = false;
+  heroKeys[2] = false;
+  heroKeys[3] = false;
+  heroPointers.clear();
   syncHeroChrome();
 }
 
@@ -1158,7 +1172,7 @@ function syncHeroChrome(): void {
   if (heroPad) heroPad.hidden = live;
   if (heroNext) {
     heroNext.hidden = live;
-    heroNext.textContent = heroState.phase === "done" ? "Play again" : heroState.levelIndex >= 9 ? "The last song" : "Next song";
+    heroNext.textContent = heroState.phase === "done" ? "Play again" : heroState.levelIndex >= 14 ? "The last song" : "Next song";
   }
 }
 
@@ -1262,9 +1276,14 @@ function pupsInput() {
 }
 
 function heroInput() {
+  heroLanes[0] = false;
+  heroLanes[1] = false;
+  heroLanes[2] = false;
+  heroLanes[3] = false;
+  for (const lane of heroPointers.values()) heroLanes[lane] = true;
   const input = {
     ...blankHeroInput(),
-    lanes: heroLanes.map((down, lane) => down || heroTap[lane]),
+    lanes: heroLanes.map((down, lane) => down || heroKeys[lane] || heroTap[lane]),
     pause: heroPause,
     confirm: heroConfirm,
   };
@@ -1832,19 +1851,19 @@ window.addEventListener("keydown", (event) => {
   if (mode === "hero") {
     if (!heroState) return;
     if (event.code === "Digit1" || event.code === "KeyD") {
-      heroLanes[0] = true;
+      heroKeys[0] = true;
       heroTap[0] = true;
     }
     if (event.code === "Digit2" || event.code === "KeyF") {
-      heroLanes[1] = true;
+      heroKeys[1] = true;
       heroTap[1] = true;
     }
     if (event.code === "Digit3" || event.code === "KeyJ") {
-      heroLanes[2] = true;
+      heroKeys[2] = true;
       heroTap[2] = true;
     }
     if (event.code === "Digit4" || event.code === "KeyK") {
-      heroLanes[3] = true;
+      heroKeys[3] = true;
       heroTap[3] = true;
     }
     if (!event.repeat && event.code === "Escape") heroPause = true;
@@ -2021,10 +2040,10 @@ window.addEventListener("keydown", (event) => {
 });
 
 window.addEventListener("keyup", (event) => {
-  if (event.code === "Digit1" || event.code === "KeyD") heroLanes[0] = false;
-  if (event.code === "Digit2" || event.code === "KeyF") heroLanes[1] = false;
-  if (event.code === "Digit3" || event.code === "KeyJ") heroLanes[2] = false;
-  if (event.code === "Digit4" || event.code === "KeyK") heroLanes[3] = false;
+  if (event.code === "Digit1" || event.code === "KeyD") heroKeys[0] = false;
+  if (event.code === "Digit2" || event.code === "KeyF") heroKeys[1] = false;
+  if (event.code === "Digit3" || event.code === "KeyJ") heroKeys[2] = false;
+  if (event.code === "Digit4" || event.code === "KeyK") heroKeys[3] = false;
   if (event.code === "ArrowLeft" || event.code === "KeyA") {
     raceKeys.left = false;
     fishKeys.left = false;
@@ -2545,22 +2564,16 @@ heroSurface.addEventListener("pointerdown", (event) => {
   }
   const lane = laneAt(point.x, point.y, HERO_LEVELS[heroState.levelIndex].lanes);
   if (lane != null) {
+    heroPointers.set(event.pointerId, lane);
     heroLanes[lane] = true;
     heroTap[lane] = true;
   }
 });
-heroSurface.addEventListener("pointerup", () => {
-  heroLanes[0] = false;
-  heroLanes[1] = false;
-  heroLanes[2] = false;
-  heroLanes[3] = false;
-});
-heroSurface.addEventListener("pointercancel", () => {
-  heroLanes[0] = false;
-  heroLanes[1] = false;
-  heroLanes[2] = false;
-  heroLanes[3] = false;
-});
+function releaseHeroPointer(event: PointerEvent): void {
+  heroPointers.delete(event.pointerId);
+}
+heroSurface.addEventListener("pointerup", releaseHeroPointer);
+heroSurface.addEventListener("pointercancel", releaseHeroPointer);
 function cranePoint(event: PointerEvent): { x: number; y: number } {
   const rect = craneSurface.getBoundingClientRect();
   return {
@@ -3118,6 +3131,7 @@ function frame(now: number): void {
       heroAcc -= STEP_MS;
       steps += 1;
     }
+    heroView.render(heroState);
     drawHero(heroGfx, heroState);
     syncHeroChrome();
   }

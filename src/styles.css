@@ -801,6 +801,28 @@ button:focus-visible {
   background: transparent;
 }
 
+#hero-frame {
+  position: relative;
+}
+
+#hero-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+
+#hero-world {
+  pointer-events: none;
+}
+
+#hero-canvas {
+  z-index: 1;
+  background: transparent;
+}
+
 #skate-pad {
   width: 100%;
   display: grid;
