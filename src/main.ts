@@ -50,6 +50,8 @@ import { drawCrane } from "./crane/draw";
 import { CRANE_JOBS, advanceCrane, blankCraneInput, craneButtonAt, createCrane, tickCrane, type CraneState } from "./crane/sim";
 import { drawHero } from "./hero/draw";
 import { HERO_LEVELS, advanceHero, blankHeroInput, createHero, laneAt, pauseAt as heroPauseAt, tickHero, type HeroState } from "./hero/sim";
+import { drawPups } from "./pups/draw";
+import { PUP_MISSIONS, advancePups, blankPupInput, createPups, pauseAt as pupPauseAt, rescueAt, tickPups, type PupState } from "./pups/sim";
 import { drawHangman } from "./hangman/draw";
 import { difficultyMeta, hitHangman } from "./hangman/words";
 import { advanceHangman, blankHangmanInput, startHangman, tickHangman, type HangmanInput, type HangmanState } from "./hangman/sim";
@@ -258,6 +260,17 @@ const heroSection = document.querySelector<HTMLElement>("#hero");
 const heroHeading = document.querySelector<HTMLElement>("#hero-heading");
 const heroNext = document.querySelector<HTMLButtonElement>("#hero-next");
 const heroPad = document.querySelector<HTMLElement>("#hero-pad");
+const pupsCanvas = document.querySelector<HTMLCanvasElement>("#pups-canvas");
+if (!pupsCanvas) throw new Error("missing pups canvas");
+const pupsSurface: HTMLCanvasElement = pupsCanvas;
+const pupsContext = pupsCanvas.getContext("2d");
+if (!pupsContext) throw new Error("missing pups context");
+const pupsGfx: CanvasRenderingContext2D = pupsContext;
+const pupsStage = document.querySelector<HTMLElement>("#pups-stage");
+const pupsSection = document.querySelector<HTMLElement>("#pups");
+const pupsHeading = document.querySelector<HTMLElement>("#pups-heading");
+const pupsNext = document.querySelector<HTMLButtonElement>("#pups-next");
+const pupsPad = document.querySelector<HTMLElement>("#pups-pad");
 const burstCanvas = document.querySelector<HTMLCanvasElement>("#burst-canvas");
 if (!burstCanvas) throw new Error("missing burst canvas");
 const burstSurface: HTMLCanvasElement = burstCanvas;
@@ -307,7 +320,7 @@ let cam = cameraTop(state.crab.y, state.level.height, VIEW_H);
 let last = performance.now();
 let acc = 0;
 
-type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "hero" | "settings";
+type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "hero" | "pups" | "settings";
 let mode: Mode = "menu";
 let raceScreen: "select" | "play" = "select";
 let selectedId = "woody";
@@ -379,6 +392,16 @@ const heroLanes = [false, false, false, false];
 const heroTap = [false, false, false, false];
 let heroPause = false;
 let heroConfirm = false;
+let pupsState: PupState | null = null;
+let pupsAcc = 0;
+const pupsKeys = { up: false, down: false, left: false, right: false };
+let pupsRescue = false;
+let pupsPause = false;
+let pupsConfirm = false;
+const pupsFingers = new Map<number, RunnerFinger>();
+const pupsTouch = new TouchPad([], () => {
+  pupsPause = true;
+});
 let hangmanQueue: HangmanInput[] = [];
 let patternAcc = 0;
 let patternEdge = blankPatternInput();
@@ -483,6 +506,7 @@ function fit(): void {
   fitBox(mazeStage, mazeSurface);
   fitBox(craneStage, craneSurface);
   fitBox(heroStage, heroSurface);
+  fitBox(pupsStage, pupsSurface);
   fitBox(tideStage, tideSurface);
   fitBox(burstStage, burstSurface);
   fitBox(huntStage, huntSurface);
@@ -508,6 +532,7 @@ if (breakerStage) new ResizeObserver(() => fitBox(breakerStage, breakerSurface))
 if (mazeStage) new ResizeObserver(() => fitBox(mazeStage, mazeSurface)).observe(mazeStage);
 if (craneStage) new ResizeObserver(() => fitBox(craneStage, craneSurface)).observe(craneStage);
 if (heroStage) new ResizeObserver(() => fitBox(heroStage, heroSurface)).observe(heroStage);
+if (pupsStage) new ResizeObserver(() => fitBox(pupsStage, pupsSurface)).observe(pupsStage);
 if (tideStage) new ResizeObserver(() => fitBox(tideStage, tideSurface)).observe(tideStage);
 if (burstStage) new ResizeObserver(() => fitBox(burstStage, burstSurface)).observe(burstStage);
 if (huntStage) new ResizeObserver(() => fitBox(huntStage, huntSurface)).observe(huntStage);
@@ -531,6 +556,7 @@ function show(next: Mode): void {
   if (mazeSection) mazeSection.hidden = next !== "maze";
   if (craneSection) craneSection.hidden = next !== "crane";
   if (heroSection) heroSection.hidden = next !== "hero";
+  if (pupsSection) pupsSection.hidden = next !== "pups";
   if (tideSection) tideSection.hidden = next !== "tide";
   if (burstSection) burstSection.hidden = next !== "burst";
   if (huntSection) huntSection.hidden = next !== "hunt";
@@ -553,6 +579,7 @@ function show(next: Mode): void {
     maze: "Corn Maze",
     crane: "Yard Crane",
     hero: "Note Hero",
+    pups: "Rescue Pups",
     tide: "Treasure Tide",
     burst: "Berry Burst",
     hunt: "Word Hunt",
@@ -581,6 +608,7 @@ function show(next: Mode): void {
   if (next === "maze") openMaze();
   if (next === "crane") openCrane();
   if (next === "hero") openHero();
+  if (next === "pups") openPups();
   if (next === "tide") openTide();
   if (next === "burst") openBurst();
   if (next === "hunt") openHunt();
@@ -1106,6 +1134,57 @@ function syncHeroChrome(): void {
   }
 }
 
+function openPups(): void {
+  pupsState = createPups();
+  pupsAcc = 0;
+  pupsRescue = false;
+  pupsPause = false;
+  pupsConfirm = false;
+  pupsKeys.up = false;
+  pupsKeys.down = false;
+  pupsKeys.left = false;
+  pupsKeys.right = false;
+  pupsTouch.clear();
+  pupsFingers.clear();
+  syncPupsChrome();
+}
+
+function syncPupsChrome(): void {
+  if (!pupsState) return;
+  const mission = PUP_MISSIONS[pupsState.levelIndex];
+  if (pupsHeading) pupsHeading.textContent = pupsState.phase === "done" ? "Rescue Pups" : `${pupsState.levelIndex + 1}. ${mission.name}`;
+  const live = pupsState.phase === "playing" || pupsState.phase === "paused";
+  if (pupsPad) pupsPad.hidden = live;
+  if (pupsNext) {
+    pupsNext.hidden = live;
+    pupsNext.textContent = pupsState.phase === "done" ? "Play again" : pupsState.levelIndex >= 4 ? "The last mission" : "Next mission";
+  }
+}
+
+function pupsSlide(): { dx: number; dy: number } {
+  for (const finger of pupsFingers.values()) {
+    const dir = slideDirection(finger.x0, finger.y0, finger.x, finger.y);
+    if (dir.dx || dir.dy) return dir;
+  }
+  return { dx: 0, dy: 0 };
+}
+
+function pupsInput() {
+  const slide = pupsSlide();
+  const input = {
+    ...blankPupInput(),
+    dx: (pupsKeys.right || slide.dx > 0 ? 1 : 0) - (pupsKeys.left || slide.dx < 0 ? 1 : 0),
+    dy: (pupsKeys.down || slide.dy > 0 ? 1 : 0) - (pupsKeys.up || slide.dy < 0 ? 1 : 0),
+    rescue: pupsRescue,
+    pause: pupsPause,
+    confirm: pupsConfirm,
+  };
+  pupsRescue = false;
+  pupsPause = false;
+  pupsConfirm = false;
+  return input;
+}
+
 function heroInput() {
   const input = {
     ...blankHeroInput(),
@@ -1372,6 +1451,7 @@ if (christmasButton) bindMenuCard(christmasButton, () => {
   show("pattern");
 });
 menuCard("#play-escape", "escape");
+menuCard("#play-pups", "pups");
 menuCard("#play-hero", "hero");
 menuCard("#play-crane", "crane");
 menuCard("#play-maze", "maze");
@@ -1463,6 +1543,10 @@ document.querySelector("#crane-games")?.addEventListener("pointerdown", (event) 
   show("menu");
 });
 document.querySelector("#hero-games")?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  show("menu");
+});
+document.querySelector("#pups-games")?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   show("menu");
 });
@@ -1601,6 +1685,12 @@ heroNext?.addEventListener("pointerdown", (event) => {
   heroState = advanceHero(heroState);
   syncHeroChrome();
 });
+pupsNext?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  if (!pupsState) return;
+  pupsState = advancePups(pupsState);
+  syncPupsChrome();
+});
 mazeNext?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   if (!mazeState) return;
@@ -1628,6 +1718,18 @@ window.addEventListener("keydown", (event) => {
     if (event.code === "Escape") tideEdge = { ...tideEdge, pause: true };
     if (event.code === "Enter") tideEdge = { ...tideEdge, confirm: true };
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space"].includes(event.code)) event.preventDefault();
+    return;
+  }
+  if (mode === "pups") {
+    if (!pupsState) return;
+    if (event.code === "ArrowLeft" || event.code === "KeyA") pupsKeys.left = true;
+    if (event.code === "ArrowRight" || event.code === "KeyD") pupsKeys.right = true;
+    if (event.code === "ArrowUp" || event.code === "KeyW") pupsKeys.up = true;
+    if (event.code === "ArrowDown" || event.code === "KeyS") pupsKeys.down = true;
+    if (!event.repeat && event.code === "Space") pupsRescue = true;
+    if (!event.repeat && event.code === "Escape") pupsPause = true;
+    if (!event.repeat && event.code === "Enter") pupsConfirm = true;
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space", "Enter"].includes(event.code)) event.preventDefault();
     return;
   }
   if (mode === "hero") {
@@ -1838,6 +1940,7 @@ window.addEventListener("keyup", (event) => {
     breakerKeys.left = false;
     mazeKeys.left = false;
     craneKeys.left = false;
+    pupsKeys.left = false;
   }
   if (event.code === "ArrowRight" || event.code === "KeyD") {
     raceKeys.right = false;
@@ -1851,12 +1954,14 @@ window.addEventListener("keyup", (event) => {
     breakerKeys.right = false;
     mazeKeys.right = false;
     craneKeys.right = false;
+    pupsKeys.right = false;
   }
   if (event.code === "ArrowUp" || event.code === "KeyW") {
     waddleKeys.up = false;
     tideKeys.up = false;
     mazeKeys.up = false;
     craneKeys.up = false;
+    pupsKeys.up = false;
   }
   if (event.code === "ArrowDown" || event.code === "KeyS") {
     waddleKeys.down = false;
@@ -1864,6 +1969,7 @@ window.addEventListener("keyup", (event) => {
     tideKeys.down = false;
     mazeKeys.down = false;
     craneKeys.down = false;
+    pupsKeys.down = false;
   }
   if (event.code === "Space" || event.code === "ArrowUp" || event.code === "KeyW") {
     rascalKeys.jump = false;
@@ -2254,6 +2360,14 @@ bindPad(burstSurface, burstTouch, {
   paused: () => burstState?.phase === "paused",
   resume: () => { burstEdge = { ...burstEdge, pause: true }; },
 });
+bindPad(pupsSurface, pupsTouch, {
+  active: () => mode === "pups" && !!pupsState,
+  armed: () => pupsState?.phase === "playing",
+  paused: () => pupsState?.phase === "paused",
+  resume: () => { pupsPause = true; },
+  fingers: pupsFingers,
+  allow: (x, y) => !pupPauseAt(x, y) && !rescueAt(x, y),
+});
 bindPad(mazeSurface, mazeTouch, {
   active: () => mode === "maze" && !!mazeState,
   armed: () => mazeState?.phase === "playing",
@@ -2465,6 +2579,20 @@ function breakerPoint(event: PointerEvent): { x: number; y: number } {
   };
 }
 
+pupsSurface.addEventListener("pointerdown", (event) => {
+  if (touchClaims.has(event.pointerId)) return;
+  if (mode !== "pups" || !pupsState) return;
+  if (pupsState.phase === "clear" || pupsState.phase === "done") {
+    pupsState = advancePups(pupsState);
+    syncPupsChrome();
+    return;
+  }
+  const rect = pupsSurface.getBoundingClientRect();
+  const x = ((event.clientX - rect.left) * pupsSurface.width) / rect.width;
+  const y = ((event.clientY - rect.top) * pupsSurface.height) / rect.height;
+  if (pupsState.phase === "playing" && pupPauseAt(x, y)) pupsPause = true;
+  if (pupsState.phase === "playing" && rescueAt(x, y)) pupsRescue = true;
+});
 mazeSurface.addEventListener("pointerdown", (event) => {
   if (touchClaims.has(event.pointerId)) return;
   if (mode !== "maze" || !mazeState) return;
@@ -2831,6 +2959,19 @@ function frame(now: number): void {
     }
     drawEscape(escapeGfx, escapeState);
     syncEscapeChrome();
+  }
+  if (mode === "pups" && pupsState) {
+    pupsAcc += delta;
+    let steps = 0;
+    while (pupsAcc >= STEP_MS && steps < 5) {
+      const input = pupsInput();
+      if (input.confirm && (pupsState.phase === "clear" || pupsState.phase === "done")) pupsState = advancePups(pupsState);
+      else pupsState = tickPups(pupsState, input, STEP_MS);
+      pupsAcc -= STEP_MS;
+      steps += 1;
+    }
+    drawPups(pupsGfx, pupsState);
+    syncPupsChrome();
   }
   if (mode === "hero" && heroState) {
     heroAcc += delta;

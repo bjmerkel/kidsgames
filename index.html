@@ -13,6 +13,10 @@
     <section id="menu">
       <p class="emery">Emery is awesome</p>
       <h1>Kids Games</h1>
+      <button type="button" id="play-pups" class="game-card">
+        Rescue Pups
+        <small>Drive the rescue truck. Help every friend. 5 missions.</small>
+      </button>
       <button type="button" id="play-hero" class="game-card">
         Note Hero
         <small>Tap the notes. 10 songs that get harder.</small>
@@ -287,6 +291,20 @@
         </div>
         <div id="tide-pad">
           <button type="button" id="tide-next" hidden>Play again</button>
+        </div>
+      </div>
+    </section>
+    <section id="pups" hidden>
+      <header class="slim-head">
+        <button type="button" id="pups-games">Games</button>
+        <p id="pups-heading">Rescue Pups</p>
+      </header>
+      <div id="pups-board">
+        <div id="pups-stage">
+          <canvas id="pups-canvas" width="480" height="720" aria-label="Rescue Pups"></canvas>
+        </div>
+        <div id="pups-pad">
+          <button type="button" id="pups-next" hidden>Next mission</button>
         </div>
       </div>
     </section>
