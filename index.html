@@ -13,6 +13,10 @@
     <section id="menu">
       <p class="emery">Emery is awesome</p>
       <h1>Kids Games</h1>
+      <button type="button" id="play-hero" class="game-card">
+        Note Hero
+        <small>Tap the notes. 10 songs that get harder.</small>
+      </button>
       <button type="button" id="play-crane" class="game-card">
         Yard Crane
         <small>Pick up walls. Swing the wrecking ball. 5 jobs.</small>
@@ -283,6 +287,20 @@
         </div>
         <div id="tide-pad">
           <button type="button" id="tide-next" hidden>Play again</button>
+        </div>
+      </div>
+    </section>
+    <section id="hero" hidden>
+      <header class="slim-head">
+        <button type="button" id="hero-games">Games</button>
+        <p id="hero-heading">Note Hero</p>
+      </header>
+      <div id="hero-board">
+        <div id="hero-stage">
+          <canvas id="hero-canvas" width="480" height="720" aria-label="Note Hero"></canvas>
+        </div>
+        <div id="hero-pad">
+          <button type="button" id="hero-next" hidden>Next song</button>
         </div>
       </div>
     </section>
