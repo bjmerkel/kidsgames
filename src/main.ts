@@ -1632,10 +1632,22 @@ window.addEventListener("keydown", (event) => {
   }
   if (mode === "hero") {
     if (!heroState) return;
-    if (event.code === "Digit1" || event.code === "KeyD") heroLanes[0] = true;
-    if (event.code === "Digit2" || event.code === "KeyF") heroLanes[1] = true;
-    if (event.code === "Digit3" || event.code === "KeyJ") heroLanes[2] = true;
-    if (event.code === "Digit4" || event.code === "KeyK") heroLanes[3] = true;
+    if (event.code === "Digit1" || event.code === "KeyD") {
+      heroLanes[0] = true;
+      heroTap[0] = true;
+    }
+    if (event.code === "Digit2" || event.code === "KeyF") {
+      heroLanes[1] = true;
+      heroTap[1] = true;
+    }
+    if (event.code === "Digit3" || event.code === "KeyJ") {
+      heroLanes[2] = true;
+      heroTap[2] = true;
+    }
+    if (event.code === "Digit4" || event.code === "KeyK") {
+      heroLanes[3] = true;
+      heroTap[3] = true;
+    }
     if (!event.repeat && event.code === "Escape") heroPause = true;
     if (!event.repeat && event.code === "Enter") heroConfirm = true;
     if (["Digit1", "Digit2", "Digit3", "Digit4", "KeyD", "KeyF", "KeyJ", "KeyK", "Enter"].includes(event.code)) event.preventDefault();
