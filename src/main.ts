@@ -52,6 +52,8 @@ import { drawHero } from "./hero/draw";
 import { HERO_LEVELS, advanceHero, blankHeroInput, createHero, laneAt, pauseAt as heroPauseAt, tickHero, type HeroState } from "./hero/sim";
 import { drawPups } from "./pups/draw";
 import { PUP_MISSIONS, advancePups, blankPupInput, createPups, pauseAt as pupPauseAt, rescueAt, tickPups, type PupState } from "./pups/sim";
+import { drawHat } from "./hat/draw";
+import { HAT_ROOMS, advanceHat, blankHatInput, createHat, jumpAt, pauseAt as hatPauseAt, tickHat, type HatState } from "./hat/sim";
 import { drawHangman } from "./hangman/draw";
 import { difficultyMeta, hitHangman } from "./hangman/words";
 import { advanceHangman, blankHangmanInput, startHangman, tickHangman, type HangmanInput, type HangmanState } from "./hangman/sim";
@@ -271,6 +273,17 @@ const pupsSection = document.querySelector<HTMLElement>("#pups");
 const pupsHeading = document.querySelector<HTMLElement>("#pups-heading");
 const pupsNext = document.querySelector<HTMLButtonElement>("#pups-next");
 const pupsPad = document.querySelector<HTMLElement>("#pups-pad");
+const hatCanvas = document.querySelector<HTMLCanvasElement>("#hat-canvas");
+if (!hatCanvas) throw new Error("missing hat canvas");
+const hatSurface: HTMLCanvasElement = hatCanvas;
+const hatContext = hatCanvas.getContext("2d");
+if (!hatContext) throw new Error("missing hat context");
+const hatGfx: CanvasRenderingContext2D = hatContext;
+const hatStage = document.querySelector<HTMLElement>("#hat-stage");
+const hatSection = document.querySelector<HTMLElement>("#hat");
+const hatHeading = document.querySelector<HTMLElement>("#hat-heading");
+const hatNext = document.querySelector<HTMLButtonElement>("#hat-next");
+const hatPad = document.querySelector<HTMLElement>("#hat-pad");
 const burstCanvas = document.querySelector<HTMLCanvasElement>("#burst-canvas");
 if (!burstCanvas) throw new Error("missing burst canvas");
 const burstSurface: HTMLCanvasElement = burstCanvas;
@@ -320,7 +333,7 @@ let cam = cameraTop(state.crab.y, state.level.height, VIEW_H);
 let last = performance.now();
 let acc = 0;
 
-type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "hero" | "pups" | "settings";
+type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "hero" | "pups" | "hat" | "settings";
 let mode: Mode = "menu";
 let raceScreen: "select" | "play" = "select";
 let selectedId = "woody";
@@ -401,6 +414,16 @@ let pupsConfirm = false;
 const pupsFingers = new Map<number, RunnerFinger>();
 const pupsTouch = new TouchPad([], () => {
   pupsPause = true;
+});
+let hatState: HatState | null = null;
+let hatAcc = 0;
+const hatKeys = { left: false, right: false };
+let hatJump = false;
+let hatPause = false;
+let hatConfirm = false;
+const hatFingers = new Map<number, RunnerFinger>();
+const hatTouch = new TouchPad([], () => {
+  hatPause = true;
 });
 let hangmanQueue: HangmanInput[] = [];
 let patternAcc = 0;
@@ -507,6 +530,7 @@ function fit(): void {
   fitBox(craneStage, craneSurface);
   fitBox(heroStage, heroSurface);
   fitBox(pupsStage, pupsSurface);
+  fitBox(hatStage, hatSurface);
   fitBox(tideStage, tideSurface);
   fitBox(burstStage, burstSurface);
   fitBox(huntStage, huntSurface);
@@ -533,6 +557,7 @@ if (mazeStage) new ResizeObserver(() => fitBox(mazeStage, mazeSurface)).observe(
 if (craneStage) new ResizeObserver(() => fitBox(craneStage, craneSurface)).observe(craneStage);
 if (heroStage) new ResizeObserver(() => fitBox(heroStage, heroSurface)).observe(heroStage);
 if (pupsStage) new ResizeObserver(() => fitBox(pupsStage, pupsSurface)).observe(pupsStage);
+if (hatStage) new ResizeObserver(() => fitBox(hatStage, hatSurface)).observe(hatStage);
 if (tideStage) new ResizeObserver(() => fitBox(tideStage, tideSurface)).observe(tideStage);
 if (burstStage) new ResizeObserver(() => fitBox(burstStage, burstSurface)).observe(burstStage);
 if (huntStage) new ResizeObserver(() => fitBox(huntStage, huntSurface)).observe(huntStage);
@@ -557,6 +582,7 @@ function show(next: Mode): void {
   if (craneSection) craneSection.hidden = next !== "crane";
   if (heroSection) heroSection.hidden = next !== "hero";
   if (pupsSection) pupsSection.hidden = next !== "pups";
+  if (hatSection) hatSection.hidden = next !== "hat";
   if (tideSection) tideSection.hidden = next !== "tide";
   if (burstSection) burstSection.hidden = next !== "burst";
   if (huntSection) huntSection.hidden = next !== "hunt";
@@ -580,6 +606,7 @@ function show(next: Mode): void {
     crane: "Yard Crane",
     hero: "Note Hero",
     pups: "Rescue Pups",
+    hat: "Tall Hat",
     tide: "Treasure Tide",
     burst: "Berry Burst",
     hunt: "Word Hunt",
@@ -609,6 +636,7 @@ function show(next: Mode): void {
   if (next === "crane") openCrane();
   if (next === "hero") openHero();
   if (next === "pups") openPups();
+  if (next === "hat") openHat();
   if (next === "tide") openTide();
   if (next === "burst") openBurst();
   if (next === "hunt") openHunt();
@@ -1161,6 +1189,54 @@ function syncPupsChrome(): void {
   }
 }
 
+function openHat(): void {
+  hatState = createHat();
+  hatAcc = 0;
+  hatJump = false;
+  hatPause = false;
+  hatConfirm = false;
+  hatKeys.left = false;
+  hatKeys.right = false;
+  hatTouch.clear();
+  hatFingers.clear();
+  syncHatChrome();
+}
+
+function syncHatChrome(): void {
+  if (!hatState) return;
+  const room = HAT_ROOMS[hatState.levelIndex];
+  if (hatHeading) hatHeading.textContent = hatState.phase === "done" ? "Tall Hat" : `${hatState.levelIndex + 1}. ${room.name}`;
+  const live = hatState.phase === "playing" || hatState.phase === "paused";
+  if (hatPad) hatPad.hidden = live;
+  if (hatNext) {
+    hatNext.hidden = live;
+    hatNext.textContent = hatState.phase === "done" ? "Play again" : hatState.levelIndex >= 4 ? "The last room" : "Next room";
+  }
+}
+
+function hatSlide(): number {
+  for (const finger of hatFingers.values()) {
+    const dir = slideDirection(finger.x0, finger.y0, finger.x, finger.y);
+    if (dir.dx) return dir.dx;
+  }
+  return 0;
+}
+
+function hatInput() {
+  const slide = hatSlide();
+  const input = {
+    ...blankHatInput(),
+    dx: (hatKeys.right || slide > 0 ? 1 : 0) - (hatKeys.left || slide < 0 ? 1 : 0),
+    jump: hatJump,
+    pause: hatPause,
+    confirm: hatConfirm,
+  };
+  hatJump = false;
+  hatPause = false;
+  hatConfirm = false;
+  return input;
+}
+
 function pupsSlide(): { dx: number; dy: number } {
   for (const finger of pupsFingers.values()) {
     const dir = slideDirection(finger.x0, finger.y0, finger.x, finger.y);
@@ -1451,6 +1527,7 @@ if (christmasButton) bindMenuCard(christmasButton, () => {
   show("pattern");
 });
 menuCard("#play-escape", "escape");
+menuCard("#play-hat", "hat");
 menuCard("#play-pups", "pups");
 menuCard("#play-hero", "hero");
 menuCard("#play-crane", "crane");
@@ -1547,6 +1624,10 @@ document.querySelector("#hero-games")?.addEventListener("pointerdown", (event) =
   show("menu");
 });
 document.querySelector("#pups-games")?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  show("menu");
+});
+document.querySelector("#hat-games")?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   show("menu");
 });
@@ -1691,6 +1772,12 @@ pupsNext?.addEventListener("pointerdown", (event) => {
   pupsState = advancePups(pupsState);
   syncPupsChrome();
 });
+hatNext?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  if (!hatState) return;
+  hatState = advanceHat(hatState);
+  syncHatChrome();
+});
 mazeNext?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   if (!mazeState) return;
@@ -1718,6 +1805,16 @@ window.addEventListener("keydown", (event) => {
     if (event.code === "Escape") tideEdge = { ...tideEdge, pause: true };
     if (event.code === "Enter") tideEdge = { ...tideEdge, confirm: true };
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space"].includes(event.code)) event.preventDefault();
+    return;
+  }
+  if (mode === "hat") {
+    if (!hatState) return;
+    if (event.code === "ArrowLeft" || event.code === "KeyA") hatKeys.left = true;
+    if (event.code === "ArrowRight" || event.code === "KeyD") hatKeys.right = true;
+    if (!event.repeat && (event.code === "Space" || event.code === "ArrowUp" || event.code === "KeyW")) hatJump = true;
+    if (!event.repeat && event.code === "Escape") hatPause = true;
+    if (!event.repeat && event.code === "Enter") hatConfirm = true;
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "KeyA", "KeyD", "KeyW", "Space", "Enter"].includes(event.code)) event.preventDefault();
     return;
   }
   if (mode === "pups") {
@@ -1941,6 +2038,7 @@ window.addEventListener("keyup", (event) => {
     mazeKeys.left = false;
     craneKeys.left = false;
     pupsKeys.left = false;
+    hatKeys.left = false;
   }
   if (event.code === "ArrowRight" || event.code === "KeyD") {
     raceKeys.right = false;
@@ -1955,6 +2053,7 @@ window.addEventListener("keyup", (event) => {
     mazeKeys.right = false;
     craneKeys.right = false;
     pupsKeys.right = false;
+    hatKeys.right = false;
   }
   if (event.code === "ArrowUp" || event.code === "KeyW") {
     waddleKeys.up = false;
@@ -2360,6 +2459,15 @@ bindPad(burstSurface, burstTouch, {
   paused: () => burstState?.phase === "paused",
   resume: () => { burstEdge = { ...burstEdge, pause: true }; },
 });
+bindPad(hatSurface, hatTouch, {
+  active: () => mode === "hat" && !!hatState,
+  armed: () => hatState?.phase === "playing",
+  paused: () => hatState?.phase === "paused",
+  resume: () => { hatPause = true; },
+  fingers: hatFingers,
+  allow: (x, y) => !hatPauseAt(x, y) && !jumpAt(x, y),
+  onTap: () => { hatJump = true; },
+});
 bindPad(pupsSurface, pupsTouch, {
   active: () => mode === "pups" && !!pupsState,
   armed: () => pupsState?.phase === "playing",
@@ -2579,6 +2687,20 @@ function breakerPoint(event: PointerEvent): { x: number; y: number } {
   };
 }
 
+hatSurface.addEventListener("pointerdown", (event) => {
+  if (touchClaims.has(event.pointerId)) return;
+  if (mode !== "hat" || !hatState) return;
+  if (hatState.phase === "clear" || hatState.phase === "done") {
+    hatState = advanceHat(hatState);
+    syncHatChrome();
+    return;
+  }
+  const rect = hatSurface.getBoundingClientRect();
+  const x = ((event.clientX - rect.left) * hatSurface.width) / rect.width;
+  const y = ((event.clientY - rect.top) * hatSurface.height) / rect.height;
+  if (hatState.phase === "playing" && hatPauseAt(x, y)) hatPause = true;
+  if (hatState.phase === "playing" && jumpAt(x, y)) hatJump = true;
+});
 pupsSurface.addEventListener("pointerdown", (event) => {
   if (touchClaims.has(event.pointerId)) return;
   if (mode !== "pups" || !pupsState) return;
@@ -2959,6 +3081,19 @@ function frame(now: number): void {
     }
     drawEscape(escapeGfx, escapeState);
     syncEscapeChrome();
+  }
+  if (mode === "hat" && hatState) {
+    hatAcc += delta;
+    let steps = 0;
+    while (hatAcc >= STEP_MS && steps < 5) {
+      const input = hatInput();
+      if (input.confirm && (hatState.phase === "clear" || hatState.phase === "done")) hatState = advanceHat(hatState);
+      else hatState = tickHat(hatState, input, STEP_MS);
+      hatAcc -= STEP_MS;
+      steps += 1;
+    }
+    drawHat(hatGfx, hatState);
+    syncHatChrome();
   }
   if (mode === "pups" && pupsState) {
     pupsAcc += delta;

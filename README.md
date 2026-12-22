@@ -1,6 +1,6 @@
 # Kids Games
 
-Twenty-one games live here. From the first screen, pick one.
+Twenty-two games live here. From the first screen, pick one.
 
 Emery is awesome.
 
@@ -35,6 +35,12 @@ Lamp Isle: talk to the parrot, then light lamps 1, then 3, then 2. Stone Isle: p
 A chalkboard word game with three grade levels. Tap Easy (4th grade), Medium (5th grade), or Hard (6th grade) at the top to switch anytime. Each round deals five shuffled words with a topic and a short clue. Tap a letter on the screen or type A to Z to guess.
 
 You have six tries per word. A right guess fills every matching blank and turns the key green. A miss draws the next part of the chalk figure. Hint reveals one hidden letter once per word. Solving a word earns 100 points plus 15 for each try left (minus 25 if Hint was used). Missing all six tries shows the word in red so you can learn it and move to the next word.
+
+## Tall Hat
+
+A tall-hat cat walks through a messy house. Hold Left or Right, or slide a finger, to walk. Tap Jump, the picture, or Space to hop onto a shelf. Touch a kitten, Zip, or Zap to bring them home. A spill says "Oops!" and sends you back to the door. The score stays. Pause sits on the picture.
+
+The score carries from room to room. A save is 20. The five rooms are Quiet Room, Messy Hall, Toy Stairs, Busy Kitchen, and Whole House. Later rooms hide more friends and more spills.
 
 ## Rescue Pups
 
@@ -170,6 +176,7 @@ Then open the local address Vite prints. `npm test` runs the rules. `npm run bui
 - In Silk Spot, tap a change in either picture. Hint and Pause sit on the picture. H or Hint circles one change you still need.
 - In Treasure Tide, tap Up, Down, Left, or Right, or slide a finger on the picture, to walk. Arrow keys walk too. Tap Look, or Space, to use what is in front of you. The top line says the next step. A green Sail boat takes you to the next island. Chart, or M, opens the map. The red mark is the next clue.
 - In Hangman, tap a letter on the picture or type A to Z to guess. Tap Easy, Medium, or Hard (or press 1, 2, or 3) to switch grade levels. Hint reveals one hidden letter per word. Enter moves to the next word. Pause sits on the picture.
+- In Tall Hat, hold Left or Right, or slide a finger, to walk. Tap Jump, the picture, or Space to hop. Touch a kitten, Zip, or Zap to save them. Pause sits on the picture.
 - In Rescue Pups, slide a finger or use the arrow keys to drive. Tap Rescue, or press Space, when you are close to a friend. Pause sits on the picture.
 - In Note Hero, tap a colored lane when the note reaches the line. Keys 1, 2, 3, 4 or D, F, J, K hit the lanes too. Pause sits on the picture.
 - In Yard Crane, drag a finger or use the arrow keys to move the crane. Tap Grab, Drop, or Swing, or press Space. Up and Down move the hook. Pause sits on the picture.
