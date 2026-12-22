@@ -164,6 +164,7 @@ button:focus-visible {
 #maze,
 #crane,
 #hero,
+#pups,
 #settings {
   flex: 1 1 auto;
   width: 100%;
@@ -194,6 +195,7 @@ button:focus-visible {
 #maze[hidden],
 #crane[hidden],
 #hero[hidden],
+#pups[hidden],
 #settings[hidden],
 #race-picker[hidden],
 #race-pad[hidden],
@@ -252,7 +254,10 @@ button:focus-visible {
 #crane-pad button[hidden],
 #hero-next[hidden],
 #hero-pad[hidden],
-#hero-pad button[hidden] {
+#hero-pad button[hidden],
+#pups-next[hidden],
+#pups-pad[hidden],
+#pups-pad button[hidden] {
   display: none !important;
 }
 
@@ -637,7 +642,8 @@ button:focus-visible {
 #breaker-board,
 #maze-board,
 #crane-board,
-#hero-board {
+#hero-board,
+#pups-board {
   flex: 1 1 auto;
   min-height: 0;
   width: min(480px, 100%);
@@ -654,7 +660,8 @@ button:focus-visible {
 #breaker-stage,
 #maze-stage,
 #crane-stage,
-#hero-stage {
+#hero-stage,
+#pups-stage {
   flex: 1 1 auto;
   width: 100%;
   min-height: 0;
@@ -670,7 +677,8 @@ button:focus-visible {
 #breaker-pad,
 #maze-pad,
 #crane-pad,
-#hero-pad {
+#hero-pad,
+#pups-pad {
   width: 100%;
   display: grid;
   gap: 8px;
@@ -683,7 +691,8 @@ button:focus-visible {
 #breaker-next,
 #maze-next,
 #crane-next,
-#hero-next {
+#hero-next,
+#pups-next {
   background: #f2c14e;
 }
 
@@ -1227,7 +1236,8 @@ button:focus-visible {
 #breaker-board,
 #maze-board,
 #crane-board,
-#hero-board {
+#hero-board,
+#pups-board {
     width: 100%;
     flex-direction: row;
     justify-content: center;
@@ -1242,7 +1252,8 @@ button:focus-visible {
 #breaker-stage,
 #maze-stage,
 #crane-stage,
-#hero-stage {
+#hero-stage,
+#pups-stage {
     width: auto;
     height: 100%;
     flex: 0 1 auto;
@@ -1258,7 +1269,8 @@ button:focus-visible {
 #breaker-pad,
 #maze-pad,
 #crane-pad,
-#hero-pad {
+#hero-pad,
+#pups-pad {
     width: min(220px, 34vw);
     align-self: flex-end;
   }
