@@ -84,12 +84,12 @@ export function drawHero(ctx: CanvasRenderingContext2D, state: HeroState): void 
     ctx.fillStyle = "#fffdf8";
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
-    roundRect(ctx, (VIEW_W - width) / 2, 500, width, 40, 14);
+    roundRect(ctx, (VIEW_W - width) / 2, 72, width, 40, 14);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = INK;
     ctx.textAlign = "center";
-    ctx.fillText(state.toast, VIEW_W / 2, 527);
+    ctx.fillText(state.toast, VIEW_W / 2, 99);
   }
 
   if (state.phase === "paused") {

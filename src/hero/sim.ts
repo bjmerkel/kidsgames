@@ -39,7 +39,7 @@ export const PAUSE_BOX = { x: 364, y: 14, w: 100, h: 40 };
 export const LANE_COLORS = ["#e15b86", "#f2c14e", "#3d8fd1", "#5fbf6a"];
 
 const NOTE_H = 22;
-const HIT_SLOP = 34;
+const HIT_SLOP = 48;
 
 function chart(lanes: number, count: number, gapMs: number): { lane: number; atMs: number }[] {
   return Array.from({ length: count }, (_, index) => ({
