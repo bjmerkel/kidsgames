@@ -170,6 +170,7 @@ button:focus-visible {
 #dig,
 #bay,
 #fix,
+#build,
 #hat,
 #settings {
   flex: 1 1 auto;
@@ -207,6 +208,7 @@ button:focus-visible {
 #dig[hidden],
 #bay[hidden],
 #fix[hidden],
+#build[hidden],
 #hat[hidden],
 #settings[hidden],
 #race-picker[hidden],
@@ -285,6 +287,9 @@ button:focus-visible {
 #fix-next[hidden],
 #fix-pad[hidden],
 #fix-pad button[hidden],
+#build-next[hidden],
+#build-pad[hidden],
+#build-pad button[hidden],
 #hat-next[hidden],
 #hat-pad[hidden],
 #hat-pad button[hidden] {
@@ -679,6 +684,7 @@ button:focus-visible {
 #dig-board,
 #bay-board,
 #fix-board,
+#build-board,
 #hat-board {
   flex: 1 1 auto;
   min-height: 0;
@@ -703,6 +709,7 @@ button:focus-visible {
 #dig-stage,
 #bay-stage,
 #fix-stage,
+#build-stage,
 #hat-stage {
   flex: 1 1 auto;
   width: 100%;
@@ -726,6 +733,7 @@ button:focus-visible {
 #dig-pad,
 #bay-pad,
 #fix-pad,
+#build-pad,
 #hat-pad {
   width: 100%;
   display: grid;
@@ -746,6 +754,7 @@ button:focus-visible {
 #dig-next,
 #bay-next,
 #fix-next,
+#build-next,
 #hat-next {
   background: #f2c14e;
 }
@@ -1319,6 +1328,7 @@ button:focus-visible {
 #dig-board,
 #bay-board,
 #fix-board,
+#build-board,
 #hat-board {
     width: 100%;
     flex-direction: row;
@@ -1341,6 +1351,7 @@ button:focus-visible {
 #dig-stage,
 #bay-stage,
 #fix-stage,
+#build-stage,
 #hat-stage {
     width: auto;
     height: 100%;
@@ -1364,6 +1375,7 @@ button:focus-visible {
 #dig-pad,
 #bay-pad,
 #fix-pad,
+#build-pad,
 #hat-pad {
     width: min(220px, 34vw);
     align-self: flex-end;
