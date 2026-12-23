@@ -21,6 +21,34 @@
         Rescue Pups
         <small>Drive the rescue truck. Help every friend. 5 missions.</small>
       </button>
+      <button type="button" id="play-sky" class="game-card">
+        Sky Pup
+        <small>Fly to your friends and land on the pad. 5 flights.</small>
+      </button>
+      <button type="button" id="play-hose" class="game-card">
+        Hose Pup
+        <small>Aim the hose and spray the fires. 5 calls.</small>
+      </button>
+      <button type="button" id="play-dig" class="game-card">
+        Dig Pup
+        <small>Dig the dirt and find every friend. 5 digs.</small>
+      </button>
+      <button type="button" id="play-bay" class="game-card">
+        Bay Pup
+        <small>Swim out and bring every friend to the dock. 5 swims.</small>
+      </button>
+      <button type="button" id="play-fix" class="game-card">
+        Fix Pup
+        <small>Pick the right tool and fix the job. 5 jobs.</small>
+      </button>
+      <button type="button" id="play-build" class="game-card">
+        Build Pup
+        <small>Build a house, a bridge, and a tower. 5 builds.</small>
+      </button>
+      <button type="button" id="play-cards" class="game-card">
+        Color Cards
+        <small>You versus the computer. 5 cards, 5 rounds.</small>
+      </button>
       <button type="button" id="play-hero" class="game-card">
         Note Hero
         <small>Tap the notes. 15 songs that get harder.</small>
@@ -341,6 +369,104 @@
         </div>
         <div id="pups-pad">
           <button type="button" id="pups-next" hidden>Next mission</button>
+        </div>
+      </div>
+    </section>
+    <section id="sky" hidden>
+      <header class="slim-head">
+        <button type="button" id="sky-games">Games</button>
+        <p id="sky-heading">Sky Pup</p>
+      </header>
+      <div id="sky-board">
+        <div id="sky-stage">
+          <canvas id="sky-canvas" width="480" height="720" aria-label="Sky Pup"></canvas>
+        </div>
+        <div id="sky-pad">
+          <button type="button" id="sky-next" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+    <section id="hose" hidden>
+      <header class="slim-head">
+        <button type="button" id="hose-games">Games</button>
+        <p id="hose-heading">Hose Pup</p>
+      </header>
+      <div id="hose-board">
+        <div id="hose-stage">
+          <canvas id="hose-canvas" width="480" height="720" aria-label="Hose Pup"></canvas>
+        </div>
+        <div id="hose-pad">
+          <button type="button" id="hose-next" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+    <section id="dig" hidden>
+      <header class="slim-head">
+        <button type="button" id="dig-games">Games</button>
+        <p id="dig-heading">Dig Pup</p>
+      </header>
+      <div id="dig-board">
+        <div id="dig-stage">
+          <canvas id="dig-canvas" width="480" height="720" aria-label="Dig Pup"></canvas>
+        </div>
+        <div id="dig-pad">
+          <button type="button" id="dig-next" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+    <section id="bay" hidden>
+      <header class="slim-head">
+        <button type="button" id="bay-games">Games</button>
+        <p id="bay-heading">Bay Pup</p>
+      </header>
+      <div id="bay-board">
+        <div id="bay-stage">
+          <canvas id="bay-canvas" width="480" height="720" aria-label="Bay Pup"></canvas>
+        </div>
+        <div id="bay-pad">
+          <button type="button" id="bay-next" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+    <section id="fix" hidden>
+      <header class="slim-head">
+        <button type="button" id="fix-games">Games</button>
+        <p id="fix-heading">Fix Pup</p>
+      </header>
+      <div id="fix-board">
+        <div id="fix-stage">
+          <canvas id="fix-canvas" width="480" height="720" aria-label="Fix Pup"></canvas>
+        </div>
+        <div id="fix-pad">
+          <button type="button" id="fix-next" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+    <section id="build" hidden>
+      <header class="slim-head">
+        <button type="button" id="build-games">Games</button>
+        <p id="build-heading">Build Pup</p>
+      </header>
+      <div id="build-board">
+        <div id="build-stage">
+          <canvas id="build-canvas" width="480" height="720" aria-label="Build Pup"></canvas>
+        </div>
+        <div id="build-pad">
+          <button type="button" id="build-next" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+    <section id="cards" hidden>
+      <header class="slim-head">
+        <button type="button" id="cards-games">Games</button>
+        <p id="cards-heading">Color Cards</p>
+      </header>
+      <div id="cards-board">
+        <div id="cards-stage">
+          <canvas id="cards-canvas" width="480" height="720" aria-label="Color Cards"></canvas>
+        </div>
+        <div id="cards-pad">
+          <button type="button" id="cards-next" hidden>Next</button>
         </div>
       </div>
     </section>

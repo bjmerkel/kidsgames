@@ -1,6 +1,6 @@
 # Kids Games
 
-Twenty-three games live here. From the first screen, pick one.
+Thirty games live here. From the first screen, pick one.
 
 Emery is awesome.
 
@@ -47,6 +47,34 @@ The score carries from room to room. A save is 20. The five rooms are Quiet Room
 Drive a rescue truck around town. Slide a finger, or use the arrow keys. When you are close to a friend, tap Rescue or press Space. A puddle says "Splash!" and sends you back to the start. The score stays. Pause sits on the picture.
 
 The score carries from mission to mission. A rescue is 20. The five missions are Park Day, Lost Kite, River Path, Busy Street, and Big Rescue. Later missions have more friends and more puddles.
+
+## Sky Pup
+
+Fly the little copter. Slide a finger, or use the arrow keys. Fly close to a friend to pick them up. When everyone is on board, land on the gold pad. Later flights have a little wind. The score carries. A pickup is 20. The five flights are First Cloud, Two Friends, Windy Sky, High Clouds, and Sunset Flight.
+
+## Hose Pup
+
+Aim the hose and spray the fires. Slide a finger to aim, or use the arrow keys. Hold Spray, hold the picture, or press Space to spray. A fire that is out is 20. The score carries. The five calls are Small Flame, Two Fires, Garden Hose, Busy Yard, and Big Save.
+
+## Dig Pup
+
+Tap the dirt to dig. A friend is 20. A rock says "Bump!" and the score stays. Find every friend. The score carries. The five digs are Soft Dirt, Two Bones, Rocky Patch, Deep Yard, and Big Dig.
+
+## Bay Pup
+
+Swim with a finger or the arrow keys. Touch a friend to tow them, then swim to the dock. A rock says "Bump!" and sends you back to the dock. The score stays. A safe friend is 20. The five swims are Calm Bay, Two Floats, Rocky Water, Busy Bay, and Big Swim.
+
+## Fix Pup
+
+Read the job, then tap the tool that fixes it. Hammer, Tape, and Wrench sit on the picture. Keys 1, 2, and 3 pick them too. A wrong tool says "Try the other tool." A fix is 20. The score carries. The five jobs are Loose Wheel, Two Fixes, Busy Bench, Tool Time, and Big Fix.
+
+## Build Pup
+
+Build something on every level. Tap a piece, then tap its spot. A wrong spot says "Try that spot." and the score stays. Keys 1 to 7 pick a piece, and Space sets it on its spot. A placed piece is 20. The score carries. The five builds are Pup House, River Bridge, Lookout, Slide Ramp, and Big Tower. Later builds need more pieces.
+
+## Color Cards
+
+A color-and-number card game. You play against the computer. Each side starts with 5 cards. Tap a card that matches the color or the number. If you cannot play, tap Draw. Keys 1 to 9 play a card, and Space or D draws. A wrong card says "Match the color or number." A round you win is 100. If the computer wins, the score stays and you try that round again. Later rounds add Skip, Draw Two, and Wild cards, and the computer plays sharper. The five rounds are Easy Deal, Color Match, Skip Day, Draw Two, and Sharp Play.
 
 ## Note Hero
 
@@ -185,6 +213,13 @@ Then open the local address Vite prints. `npm test` runs the rules. `npm run bui
 - In Hangman, tap a letter on the picture or type A to Z to guess. Tap Easy, Medium, or Hard (or press 1, 2, or 3) to switch grade levels. Hint reveals one hidden letter per word. Enter moves to the next word. Pause sits on the picture.
 - In Tall Hat, hold Left or Right, or slide a finger, to walk. Tap Jump, the picture, or Space to hop. Touch a kitten, Zip, or Zap to save them. Pause sits on the picture.
 - In Rescue Pups, slide a finger or use the arrow keys to drive. Tap Rescue, or press Space, when you are close to a friend. Pause sits on the picture.
+- In Sky Pup, slide a finger or use the arrow keys to fly. Pick up every friend, then land on the gold pad. Pause sits on the picture.
+- In Hose Pup, slide a finger to aim. Hold the picture, Spray, or Space to spray. Pause sits on the picture.
+- In Dig Pup, tap the dirt to dig. Pause sits on the picture.
+- In Bay Pup, slide a finger or use the arrow keys to swim. Tow a friend to the dock. Pause sits on the picture.
+- In Fix Pup, tap Hammer, Tape, or Wrench. Keys 1, 2, and 3 pick them too. Pause sits on the picture.
+- In Build Pup, tap a piece, then tap its spot. Keys 1 to 7 pick a piece, and Space places it. Pause sits on the picture.
+- In Color Cards, tap a card that matches the color or the number. Tap Draw if you need a card. Keys 1 to 9 play a card, and Space draws. Pause sits on the picture.
 - In Note Hero, tap a colored lane anywhere on the neck when the note reaches the line. Hold a long note. Keys 1, 2, 3, 4 or D, F, J, K hit the lanes too. Pause sits on the picture.
 - In Yard Crane, drag a finger or use the arrow keys to move the crane. Tap Grab, Drop, or Swing, or press Space. Up and Down move the hook. Pause sits on the picture.
 - In Corn Maze, slide a finger or use the arrow keys to walk. Collect hay bales and bright ice cream cones. Stay away from dark ice cream cones. Pause sits on the picture.

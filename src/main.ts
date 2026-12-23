@@ -40,6 +40,7 @@ import { tideFingerCommand } from "./tide/touch";
 import { advanceTide, blankTideInput, createTide, tickTide, type TideInput, type TideState } from "./tide/sim";
 import { TIDE_MISSIONS } from "./tide/world";
 import { bindMenuCard } from "./game/menu";
+import { isPackMode, mountPack } from "./pack/play";
 import { drawPattern } from "./pattern/draw";
 import { choiceAt, pauseAt } from "./pattern/levels";
 import { advancePattern, blankPatternInput, startPattern, tickPattern, type PatternInput, type PatternState } from "./pattern/sim";
@@ -305,6 +306,7 @@ const hatSection = document.querySelector<HTMLElement>("#hat");
 const hatHeading = document.querySelector<HTMLElement>("#hat-heading");
 const hatNext = document.querySelector<HTMLButtonElement>("#hat-next");
 const hatPad = document.querySelector<HTMLElement>("#hat-pad");
+const pack = mountPack(() => show("menu"));
 const burstCanvas = document.querySelector<HTMLCanvasElement>("#burst-canvas");
 if (!burstCanvas) throw new Error("missing burst canvas");
 const burstSurface: HTMLCanvasElement = burstCanvas;
@@ -354,7 +356,7 @@ let cam = cameraTop(state.crab.y, state.level.height, VIEW_H);
 let last = performance.now();
 let acc = 0;
 
-type Mode = "menu" | "crab" | "race" | "fish" | "river" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "hero" | "pups" | "hat" | "settings";
+type Mode = "menu" | "crab" | "race" | "fish" | "river" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "hero" | "pups" | "hat" | "sky" | "hose" | "dig" | "bay" | "fix" | "build" | "cards" | "settings";
 let mode: Mode = "menu";
 let raceScreen: "select" | "play" = "select";
 let selectedId = "woody";
@@ -566,6 +568,7 @@ function fit(): void {
   fitBox(heroStage, heroFrame);
   fitBox(pupsStage, pupsSurface);
   fitBox(hatStage, hatSurface);
+  pack.fit(fitBox);
   fitBox(tideStage, tideSurface);
   fitBox(burstStage, burstSurface);
   fitBox(huntStage, huntSurface);
@@ -620,6 +623,7 @@ function show(next: Mode): void {
   if (heroSection) heroSection.hidden = next !== "hero";
   if (pupsSection) pupsSection.hidden = next !== "pups";
   if (hatSection) hatSection.hidden = next !== "hat";
+  pack.hide();
   if (tideSection) tideSection.hidden = next !== "tide";
   if (burstSection) burstSection.hidden = next !== "burst";
   if (huntSection) huntSection.hidden = next !== "hunt";
@@ -645,6 +649,13 @@ function show(next: Mode): void {
     hero: "Note Hero",
     pups: "Rescue Pups",
     hat: "Tall Hat",
+    sky: "Sky Pup",
+    hose: "Hose Pup",
+    dig: "Dig Pup",
+    bay: "Bay Pup",
+    fix: "Fix Pup",
+    build: "Build Pup",
+    cards: "Color Cards",
     tide: "Treasure Tide",
     burst: "Berry Burst",
     hunt: "Word Hunt",
@@ -676,6 +687,7 @@ function show(next: Mode): void {
   if (next === "hero") openHero();
   if (next === "pups") openPups();
   if (next === "hat") openHat();
+  if (isPackMode(next)) pack.open(next);
   if (next === "tide") openTide();
   if (next === "burst") openBurst();
   if (next === "hunt") openHunt();
@@ -1628,6 +1640,13 @@ if (christmasButton) bindMenuCard(christmasButton, () => {
 menuCard("#play-escape", "escape");
 menuCard("#play-hat", "hat");
 menuCard("#play-pups", "pups");
+menuCard("#play-sky", "sky");
+menuCard("#play-hose", "hose");
+menuCard("#play-dig", "dig");
+menuCard("#play-bay", "bay");
+menuCard("#play-fix", "fix");
+menuCard("#play-build", "build");
+menuCard("#play-cards", "cards");
 menuCard("#play-hero", "hero");
 menuCard("#play-crane", "crane");
 menuCard("#play-maze", "maze");
@@ -1927,6 +1946,10 @@ window.addEventListener("keydown", (event) => {
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "KeyA", "KeyD", "KeyW", "Space", "Enter"].includes(event.code)) event.preventDefault();
     return;
   }
+  if (isPackMode(mode)) {
+    pack.keydown(mode, event);
+    return;
+  }
   if (mode === "pups") {
     if (!pupsState) return;
     if (event.code === "ArrowLeft" || event.code === "KeyA") pupsKeys.left = true;
@@ -2142,6 +2165,7 @@ window.addEventListener("keydown", (event) => {
 });
 
 window.addEventListener("keyup", (event) => {
+  pack.keyup(event);
   if (event.code === "Digit1" || event.code === "KeyD") heroKeys[0] = false;
   if (event.code === "Digit2" || event.code === "KeyF") heroKeys[1] = false;
   if (event.code === "Digit3" || event.code === "KeyJ") heroKeys[2] = false;
@@ -3257,6 +3281,7 @@ function frame(now: number): void {
     drawHat(hatGfx, hatState);
     syncHatChrome();
   }
+  if (isPackMode(mode)) pack.frame(mode, delta);
   if (mode === "pups" && pupsState) {
     pupsAcc += delta;
     let steps = 0;
