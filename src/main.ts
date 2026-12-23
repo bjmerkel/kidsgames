@@ -16,6 +16,9 @@ import { TRACKS } from "./race/tracks";
 import { drawPond } from "./fish/draw";
 import { FISH_LEVELS } from "./fish/levels";
 import { advancePond, blankPondInput, createPond, tickPond, type PondInput, type PondState } from "./fish/sim";
+import { drawRiver } from "./river/draw";
+import { RIVER_LEVELS } from "./river/levels";
+import { advanceRiver, blankRiverInput, createRiver, riverCamera, tickRiver, type RiverInput, type RiverState } from "./river/sim";
 import { drawAxo } from "./axolotl/draw";
 import { AXO_LEVELS } from "./axolotl/levels";
 import { advanceAxo, blankAxoInput, createAxo, tickAxo, type AxoInput, type AxoState } from "./axolotl/sim";
@@ -70,7 +73,7 @@ import { mountSkateView } from "./skate/view";
 import { SKATE_LEVELS } from "./skate/levels";
 import { advanceSkate, blankSkateInput, createSkate, tickSkate, type SkateInput, type SkateState } from "./skate/sim";
 import { blankSkateTouch, readSkateTouch, skateOriginAt, skateTapJump, type SkatePointer, type SkateTouchHeld } from "./skate/touch";
-import { AXO_SPOTS, CAPY_SPOTS, CRAB_SPOTS, FISH_SPOTS, LOOK_SPOTS, RACE_SPOTS, RASCAL_SPOTS, WADDLE_SPOTS } from "./game/pads";
+import { AXO_SPOTS, CAPY_SPOTS, CRAB_SPOTS, FISH_SPOTS, LOOK_SPOTS, RACE_SPOTS, RASCAL_SPOTS, RIVER_SPOTS, WADDLE_SPOTS } from "./game/pads";
 import { TouchPad, drawTouchPad, runnerPush, runnerTap, sideSteer, slideDirection } from "./game/touchpad";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game");
@@ -116,6 +119,17 @@ const fishSection = document.querySelector<HTMLElement>("#fish");
 const fishHeading = document.querySelector<HTMLElement>("#fish-heading");
 const fishNext = document.querySelector<HTMLButtonElement>("#fish-next");
 const fishPad = document.querySelector<HTMLElement>("#fish-pad");
+const riverCanvas = document.querySelector<HTMLCanvasElement>("#river-canvas");
+if (!riverCanvas) throw new Error("missing river canvas");
+const riverSurface: HTMLCanvasElement = riverCanvas;
+const riverContext = riverCanvas.getContext("2d");
+if (!riverContext) throw new Error("missing river context");
+const riverGfx: CanvasRenderingContext2D = riverContext;
+const riverStage = document.querySelector<HTMLElement>("#river-stage");
+const riverSection = document.querySelector<HTMLElement>("#river");
+const riverHeading = document.querySelector<HTMLElement>("#river-heading");
+const riverNext = document.querySelector<HTMLButtonElement>("#river-next");
+const riverPad = document.querySelector<HTMLElement>("#river-pad");
 const axoCanvas = document.querySelector<HTMLCanvasElement>("#axo-canvas");
 if (!axoCanvas) throw new Error("missing axolotl canvas");
 const axoSurface: HTMLCanvasElement = axoCanvas;
@@ -342,7 +356,7 @@ let cam = cameraTop(state.crab.y, state.level.height, VIEW_H);
 let last = performance.now();
 let acc = 0;
 
-type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "hero" | "pups" | "hat" | "sky" | "hose" | "dig" | "bay" | "fix" | "build" | "cards" | "settings";
+type Mode = "menu" | "crab" | "race" | "fish" | "river" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "hero" | "pups" | "hat" | "sky" | "hose" | "dig" | "bay" | "fix" | "build" | "cards" | "settings";
 let mode: Mode = "menu";
 let raceScreen: "select" | "play" = "select";
 let selectedId = "woody";
@@ -354,6 +368,12 @@ let fishState: PondState | null = null;
 let fishAcc = 0;
 const fishKeys = { left: false, right: false, up: false, down: false };
 let fishEdge = blankPondInput();
+let riverState: RiverState | null = null;
+let riverAcc = 0;
+const riverKeys = { left: false, right: false, up: false, down: false };
+let riverEdge = blankRiverInput();
+let riverPop: { x: number; y: number } | null = null;
+let riverTapStart: { x: number; y: number } | null = null;
 let axoState: AxoState | null = null;
 let axoAcc = 0;
 const axoKeys = { left: false, right: false, fire: false };
@@ -457,6 +477,7 @@ type RunnerFinger = { id: number; x: number; y: number; x0: number; y0: number; 
 const raceFingers = new Map<number, RunnerFinger>();
 const rascalFingers = new Map<number, RunnerFinger>();
 const axoFingers = new Map<number, RunnerFinger>();
+const riverFingers = new Map<number, RunnerFinger>();
 const capyFingers = new Map<number, RunnerFinger>();
 const waddleFingers = new Map<number, RunnerFinger>();
 const tideFingers = new Map<number, RunnerFinger>();
@@ -471,6 +492,10 @@ const raceTouch = new TouchPad(RACE_SPOTS, (name) => {
 const fishTouch = new TouchPad(FISH_SPOTS, (name) => {
   if (name === "catch") fishEdge = { ...fishEdge, catch: true };
   if (name === "pause") fishEdge = { ...fishEdge, pause: true };
+});
+const riverTouch = new TouchPad(RIVER_SPOTS, (name) => {
+  if (name === "dash") riverEdge = { ...riverEdge, dash: true };
+  if (name === "pause") riverEdge = { ...riverEdge, pause: true };
 });
 const axoTouch = new TouchPad(AXO_SPOTS, (name) => {
   if (name === "pause") axoEdge = { ...axoEdge, pause: true };
@@ -528,6 +553,7 @@ function fit(): void {
   fitBox(stage, gameCanvas);
   fitBox(raceStage, raceFrame);
   fitBox(fishStage, fishSurface);
+  fitBox(riverStage, riverSurface);
   fitBox(axoStage, axoSurface);
   fitBox(rascalStage, rascalSurface);
   fitBox(capyStage, capySurface);
@@ -556,6 +582,7 @@ window.visualViewport?.addEventListener("scroll", fit);
 if (stage) new ResizeObserver(() => fitBox(stage, gameCanvas)).observe(stage);
 if (raceStage) new ResizeObserver(() => fitBox(raceStage, raceFrame)).observe(raceStage);
 if (fishStage) new ResizeObserver(() => fitBox(fishStage, fishSurface)).observe(fishStage);
+if (riverStage) new ResizeObserver(() => fitBox(riverStage, riverSurface)).observe(riverStage);
 if (axoStage) new ResizeObserver(() => fitBox(axoStage, axoSurface)).observe(axoStage);
 if (rascalStage) new ResizeObserver(() => fitBox(rascalStage, rascalSurface)).observe(rascalStage);
 if (capyStage) new ResizeObserver(() => fitBox(capyStage, capySurface)).observe(capyStage);
@@ -581,6 +608,7 @@ function show(next: Mode): void {
   if (crabSection) crabSection.hidden = next !== "crab";
   if (raceSection) raceSection.hidden = next !== "race";
   if (fishSection) fishSection.hidden = next !== "fish";
+  if (riverSection) riverSection.hidden = next !== "river";
   if (axoSection) axoSection.hidden = next !== "axo";
   if (rascalSection) rascalSection.hidden = next !== "rascal";
   if (capySection) capySection.hidden = next !== "capy";
@@ -606,6 +634,7 @@ function show(next: Mode): void {
     crab: "Hermit Crab Crossing",
     race: "Woodland Grand Prix",
     fish: "Pond Fishing",
+    river: "Purple Fish",
     axo: "Axolotl Patrol",
     rascal: "Web Rascal",
     capy: "Capy Swing",
@@ -643,6 +672,7 @@ function show(next: Mode): void {
   }
   if (next === "race") openGarage();
   if (next === "fish") openPond();
+  if (next === "river") openRiver();
   if (next === "axo") openAxo();
   if (next === "rascal") openRascal();
   if (next === "capy") openCapy();
@@ -721,6 +751,56 @@ function syncFishChrome(): void {
     fishNext.hidden = live;
     fishNext.textContent = fishState.phase === "done" ? "Play again" : fishState.levelIndex >= FISH_LEVELS.length - 1 ? "The creel" : "Next level";
   }
+}
+
+function openRiver(): void {
+  riverState = createRiver(0);
+  riverAcc = 0;
+  riverEdge = blankRiverInput();
+  riverPop = null;
+  riverTouch.clear();
+  riverFingers.clear();
+  riverKeys.left = false;
+  riverKeys.right = false;
+  riverKeys.up = false;
+  riverKeys.down = false;
+  syncRiverChrome();
+}
+
+function syncRiverChrome(): void {
+  if (!riverState) return;
+  const level = RIVER_LEVELS[riverState.levelIndex];
+  if (riverHeading) riverHeading.textContent = riverState.phase === "done" ? "Purple Fish" : level.name;
+  const live = riverState.phase === "playing" || riverState.phase === "paused";
+  if (riverPad) riverPad.hidden = live;
+  if (riverNext) {
+    riverNext.hidden = live;
+    riverNext.textContent = riverState.phase === "done" ? "Play again" : riverState.phase === "retry" ? "Try again" : riverState.levelIndex >= RIVER_LEVELS.length - 1 ? "Home" : "Next level";
+  }
+}
+
+function riverSlide(): { dx: number; dy: number } {
+  for (const finger of riverFingers.values()) {
+    const dir = slideDirection(finger.x0, finger.y0, finger.x, finger.y);
+    if (dir.dx || dir.dy) return dir;
+  }
+  return { dx: 0, dy: 0 };
+}
+
+function riverInput(): RiverInput {
+  const slide = riverSlide();
+  const pop = riverPop;
+  riverPop = null;
+  const cam = riverState ? riverCamera(riverState) : 0;
+  return {
+    dx: (riverKeys.right || riverTouch.held("right") || slide.dx > 0 ? 1 : 0) - (riverKeys.left || riverTouch.held("left") || slide.dx < 0 ? 1 : 0),
+    dy: (riverKeys.down || riverTouch.held("down") || slide.dy > 0 ? 1 : 0) - (riverKeys.up || riverTouch.held("up") || slide.dy < 0 ? 1 : 0),
+    dash: riverEdge.dash,
+    popX: pop ? pop.x : null,
+    popY: pop ? pop.y + cam : null,
+    pause: riverEdge.pause,
+    confirm: riverEdge.confirm,
+  };
 }
 
 function openAxo(): void {
@@ -1576,6 +1656,7 @@ menuCard("#play-tide", "tide");
 menuCard("#play-crab", "crab");
 menuCard("#play-race", "race");
 menuCard("#play-fish", "fish");
+menuCard("#play-river", "river");
 menuCard("#play-axo", "axo");
 menuCard("#play-rascal", "rascal");
 menuCard("#play-capy", "capy");
@@ -1606,6 +1687,10 @@ document.querySelector("#race-games")?.addEventListener("pointerdown", (event) =
   show("menu");
 });
 document.querySelector("#fish-games")?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  show("menu");
+});
+document.querySelector("#river-games")?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
   show("menu");
 });
@@ -1693,6 +1778,12 @@ fishNext?.addEventListener("pointerdown", (event) => {
   if (!fishState) return;
   fishState = advancePond(fishState);
   syncFishChrome();
+});
+riverNext?.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  if (!riverState) return;
+  riverState = advanceRiver(riverState);
+  syncRiverChrome();
 });
 axoNext?.addEventListener("pointerdown", (event) => {
   event.preventDefault();
@@ -2033,6 +2124,17 @@ window.addEventListener("keydown", (event) => {
     if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD", "Space"].includes(event.code)) event.preventDefault();
     return;
   }
+  if (mode === "river") {
+    if (event.code === "ArrowLeft" || event.code === "KeyA") riverKeys.left = true;
+    if (event.code === "ArrowRight" || event.code === "KeyD") riverKeys.right = true;
+    if (event.code === "ArrowUp" || event.code === "KeyW") riverKeys.up = true;
+    if (event.code === "ArrowDown" || event.code === "KeyS") riverKeys.down = true;
+    if (!event.repeat && event.code === "Space") riverEdge = { ...riverEdge, dash: true };
+    if (event.code === "Escape") riverEdge = { ...riverEdge, pause: true };
+    if (event.code === "Enter") riverEdge = { ...riverEdge, confirm: true };
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "Space"].includes(event.code)) event.preventDefault();
+    return;
+  }
   if (mode === "fish") {
     if (event.code === "ArrowLeft" || event.code === "KeyA") fishKeys.left = true;
     if (event.code === "ArrowRight" || event.code === "KeyD") fishKeys.right = true;
@@ -2075,6 +2177,7 @@ window.addEventListener("keyup", (event) => {
     rascalKeys.left = false;
     capyKeys.left = false;
     waddleKeys.left = false;
+    riverKeys.left = false;
     skateKeys.left = false;
     tideKeys.left = false;
     breakerKeys.left = false;
@@ -2090,6 +2193,7 @@ window.addEventListener("keyup", (event) => {
     rascalKeys.right = false;
     capyKeys.right = false;
     waddleKeys.right = false;
+    riverKeys.right = false;
     skateKeys.right = false;
     tideKeys.right = false;
     breakerKeys.right = false;
@@ -2100,6 +2204,7 @@ window.addEventListener("keyup", (event) => {
   }
   if (event.code === "ArrowUp" || event.code === "KeyW") {
     waddleKeys.up = false;
+    riverKeys.up = false;
     tideKeys.up = false;
     mazeKeys.up = false;
     craneKeys.up = false;
@@ -2107,6 +2212,7 @@ window.addEventListener("keyup", (event) => {
   }
   if (event.code === "ArrowDown" || event.code === "KeyS") {
     waddleKeys.down = false;
+    riverKeys.down = false;
     skateKeys.crouch = false;
     tideKeys.down = false;
     mazeKeys.down = false;
@@ -2459,6 +2565,13 @@ bindPad(fishSurface, fishTouch, {
   paused: () => fishState?.phase === "paused",
   resume: () => { fishEdge = { ...fishEdge, pause: true }; },
 });
+bindPad(riverSurface, riverTouch, {
+  active: () => mode === "river" && !!riverState,
+  armed: () => riverState?.phase === "playing",
+  paused: () => riverState?.phase === "paused",
+  resume: () => { riverEdge = { ...riverEdge, pause: true }; },
+  fingers: riverFingers,
+});
 bindPad(axoSurface, axoTouch, {
   active: () => mode === "axo" && !!axoState,
   armed: () => axoState?.phase === "playing",
@@ -2560,6 +2673,27 @@ waddleSurface.addEventListener("pointerdown", () => {
     waddleState = advanceWaddle(waddleState);
     syncWaddleChrome();
   }
+});
+
+riverSurface.addEventListener("pointerdown", (event) => {
+  if (mode !== "river" || !riverState) return;
+  if (riverState.phase === "clear" || riverState.phase === "retry" || riverState.phase === "done") {
+    riverState = advanceRiver(riverState);
+    syncRiverChrome();
+    return;
+  }
+  if (riverState.phase !== "playing") return;
+  const point = canvasPoint(riverSurface, event);
+  riverTapStart = point;
+});
+
+riverSurface.addEventListener("pointerup", (event) => {
+  if (mode !== "river" || !riverState || riverState.phase !== "playing" || !riverTapStart) return;
+  const point = canvasPoint(riverSurface, event);
+  const start = riverTapStart;
+  riverTapStart = null;
+  if (Math.hypot(point.x - start.x, point.y - start.y) > 24) return;
+  riverPop = point;
 });
 
 function heroPoint(event: PointerEvent): { x: number; y: number } {
@@ -2980,6 +3114,21 @@ function frame(now: number): void {
         syncRaceChrome();
       }
     }
+  }
+  if (mode === "river" && riverState) {
+    riverAcc += delta;
+    let steps = 0;
+    while (riverAcc >= STEP_MS && steps < 5) {
+      const input = riverInput();
+      if (input.confirm && (riverState.phase === "clear" || riverState.phase === "retry" || riverState.phase === "done")) riverState = advanceRiver(riverState);
+      else riverState = tickRiver(riverState, input, STEP_MS);
+      riverEdge = blankRiverInput();
+      riverAcc -= STEP_MS;
+      steps += 1;
+    }
+    drawRiver(riverGfx, riverState, now);
+    if (riverState.phase === "playing") drawTouchPad(riverGfx, riverTouch.spots, (name) => riverTouch.pressed(name));
+    syncRiverChrome();
   }
   if (mode === "fish" && fishState) {
     fishAcc += delta;

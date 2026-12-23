@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AXO_SPOTS, CAPY_SPOTS, CRAB_SPOTS, FISH_SPOTS, LOOK_SPOTS, RACE_SPOTS, RASCAL_SPOTS, WADDLE_SPOTS, spotsInside } from "../src/game/pads";
+import { AXO_SPOTS, CAPY_SPOTS, CRAB_SPOTS, FISH_SPOTS, LOOK_SPOTS, RACE_SPOTS, RASCAL_SPOTS, RIVER_SPOTS, WADDLE_SPOTS, spotsInside } from "../src/game/pads";
 import { TouchPad, sideSteer, slideDirection, spotAt } from "../src/game/touchpad";
 
 function apart(spots: readonly { x: number; y: number; w: number; h: number; label?: string; name: string }[]): void {
@@ -15,7 +15,7 @@ function apart(spots: readonly { x: number; y: number; w: number; h: number; lab
 
 describe("touch pads", () => {
   it("keeps every control on the picture", () => {
-    for (const spots of [CRAB_SPOTS, RACE_SPOTS, FISH_SPOTS, AXO_SPOTS, RASCAL_SPOTS, CAPY_SPOTS, WADDLE_SPOTS, LOOK_SPOTS]) {
+    for (const spots of [CRAB_SPOTS, RACE_SPOTS, FISH_SPOTS, AXO_SPOTS, RASCAL_SPOTS, CAPY_SPOTS, WADDLE_SPOTS, LOOK_SPOTS, RIVER_SPOTS]) {
       expect(spotsInside(spots)).toBe(true);
       apart(spots);
     }

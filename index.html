@@ -97,6 +97,10 @@
         Pond Fishing
         <small>Catch the fish each level asks for. 5 levels.</small>
       </button>
+      <button type="button" id="play-river" class="game-card">
+        Purple Fish
+        <small>Swim home. Hide in the reeds. 6 levels.</small>
+      </button>
       <button type="button" id="play-axo" class="game-card">
         Axolotl Patrol
         <small>Pop the diving bugs. 5 levels.</small>
@@ -191,6 +195,20 @@
         </div>
         <div id="fish-pad">
           <button type="button" id="fish-next" hidden>Next level</button>
+        </div>
+      </div>
+    </section>
+    <section id="river" hidden>
+      <header class="slim-head">
+        <button type="button" id="river-games">Games</button>
+        <p id="river-heading">Purple Fish</p>
+      </header>
+      <div id="river-board">
+        <div id="river-stage">
+          <canvas id="river-canvas" width="480" height="720" aria-label="Purple Fish"></canvas>
+        </div>
+        <div id="river-pad">
+          <button type="button" id="river-next" hidden>Next level</button>
         </div>
       </div>
     </section>
