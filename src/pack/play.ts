@@ -10,9 +10,13 @@ import { SPRAY_BOX, drawHose } from "../hose/draw";
 import { HOSE_LEVELS, advanceHose, blankHoseInput, createHose, tickHose, type HoseState } from "../hose/sim";
 import { drawSky } from "../sky/draw";
 import { SKY_LEVELS, advanceSky, blankSkyInput, createSky, tickSky, type SkyState } from "../sky/sim";
+import { drawBuild } from "../build/draw";
+import { BUILD_LEVELS, advanceBuild, blankBuildInput, createBuild, tickBuild, type BuildState } from "../build/sim";
 import { inside, pauseAt } from "./hud";
 
-export type PackMode = "sky" | "hose" | "dig" | "bay" | "fix";
+export type PackMode = "sky" | "hose" | "dig" | "bay" | "fix" | "build";
+
+const PACK_MODES: PackMode[] = ["sky", "hose", "dig", "bay", "fix", "build"];
 
 const TITLES: Record<PackMode, string> = {
   sky: "Sky Pup",
@@ -20,6 +24,7 @@ const TITLES: Record<PackMode, string> = {
   dig: "Dig Pup",
   bay: "Bay Pup",
   fix: "Fix Pup",
+  build: "Build Pup",
 };
 
 type Finger = { x0: number; y0: number; x: number; y: number };
@@ -41,7 +46,7 @@ function point(surface: HTMLCanvasElement, event: PointerEvent): { x: number; y:
 }
 
 export function isPackMode(mode: string): mode is PackMode {
-  return mode === "sky" || mode === "hose" || mode === "dig" || mode === "bay" || mode === "fix";
+  return mode === "sky" || mode === "hose" || mode === "dig" || mode === "bay" || mode === "fix" || mode === "build";
 }
 
 export function packTitle(mode: PackMode): string {
@@ -61,13 +66,15 @@ export function mountPack(showMenu: () => void): {
   const dig = canvasOf("dig");
   const bay = canvasOf("bay");
   const fix = canvasOf("fix");
-  const boards = { sky, hose, dig, bay, fix };
+  const build = canvasOf("build");
+  const boards = { sky, hose, dig, bay, fix, build };
 
   let skyState: SkyState | null = null;
   let hoseState: HoseState | null = null;
   let digState: DigState | null = null;
   let bayState: BayState | null = null;
   let fixState: FixState | null = null;
+  let buildState: BuildState | null = null;
   let acc = 0;
   const keys = { up: false, down: false, left: false, right: false };
   let pause = false;
@@ -75,6 +82,7 @@ export function mountPack(showMenu: () => void): {
   let spray = false;
   let digTap: { x: number; y: number } | null = null;
   let fixPick: ReturnType<typeof toolAt> = null;
+  let buildTap: { x: number; y: number } | null = null;
   let hoseAim: { x: number; y: number } | null = null;
   const fingers = new Map<number, Finger>();
 
@@ -129,6 +137,7 @@ export function mountPack(showMenu: () => void): {
       if (mode === "dig" && digState) tapDig(at.x, at.y);
       if (mode === "bay" && bayState) tapBay(at.x, at.y);
       if (mode === "fix" && fixState) tapFix(at.x, at.y);
+      if (mode === "build" && buildState) tapBuild(at.x, at.y);
     });
     board.surface.addEventListener("pointermove", (event) => {
       const finger = fingers.get(event.pointerId);
@@ -208,19 +217,33 @@ export function mountPack(showMenu: () => void): {
     if (fixState.phase === "playing") fixPick = toolAt(x, y);
   }
 
+  function tapBuild(x: number, y: number): void {
+    if (!buildState) return;
+    if (buildState.phase === "clear" || buildState.phase === "done") {
+      buildState = advanceBuild(buildState);
+      return;
+    }
+    if (buildState.phase === "paused" || (buildState.phase === "playing" && pauseAt(x, y))) {
+      pause = true;
+      return;
+    }
+    if (buildState.phase === "playing") buildTap = { x, y };
+  }
+
   function advance(mode: PackMode): void {
     if (mode === "sky" && skyState) skyState = advanceSky(skyState);
     if (mode === "hose" && hoseState) hoseState = advanceHose(hoseState);
     if (mode === "dig" && digState) digState = advanceDig(digState);
     if (mode === "bay" && bayState) bayState = advanceBay(bayState);
     if (mode === "fix" && fixState) fixState = advanceFix(fixState);
+    if (mode === "build" && buildState) buildState = advanceBuild(buildState);
   }
 
-  for (const mode of ["sky", "hose", "dig", "bay", "fix"] as PackMode[]) bind(mode);
+  for (const mode of PACK_MODES) bind(mode);
 
   return {
     hide() {
-      for (const mode of ["sky", "hose", "dig", "bay", "fix"] as PackMode[]) {
+      for (const mode of PACK_MODES) {
         const node = section(mode);
         if (node) node.hidden = true;
       }
@@ -232,6 +255,7 @@ export function mountPack(showMenu: () => void): {
       spray = false;
       digTap = null;
       fixPick = null;
+      buildTap = null;
       hoseAim = null;
       fingers.clear();
       keys.up = false;
@@ -243,11 +267,12 @@ export function mountPack(showMenu: () => void): {
       if (mode === "dig") digState = createDig();
       if (mode === "bay") bayState = createBay();
       if (mode === "fix") fixState = createFix();
+      if (mode === "build") buildState = createBuild();
       const node = section(mode);
       if (node) node.hidden = false;
     },
     fit(fitBox) {
-      for (const mode of ["sky", "hose", "dig", "bay", "fix"] as PackMode[]) fitBox(boards[mode].stage, boards[mode].surface);
+      for (const mode of PACK_MODES) fitBox(boards[mode].stage, boards[mode].surface);
     },
     frame(mode, delta) {
       acc += delta;
@@ -281,6 +306,12 @@ export function mountPack(showMenu: () => void): {
           else fixState = tickFix(fixState, input, STEP_MS);
           fixPick = null;
         }
+        if (mode === "build" && buildState) {
+          const input = { ...blankBuildInput(), tapX: buildTap?.x ?? null, tapY: buildTap?.y ?? null, pause, confirm };
+          if (input.confirm && (buildState.phase === "clear" || buildState.phase === "done")) buildState = advanceBuild(buildState);
+          else buildState = tickBuild(buildState, input, STEP_MS);
+          buildTap = null;
+        }
         pause = false;
         confirm = false;
         acc -= STEP_MS;
@@ -306,6 +337,10 @@ export function mountPack(showMenu: () => void): {
         drawFix(fix.gfx, fixState);
         chrome("fix", fixState.phase, fixState.levelIndex, 4, FIX_LEVELS[fixState.levelIndex].name);
       }
+      if (mode === "build" && buildState) {
+        drawBuild(build.gfx, buildState);
+        chrome("build", buildState.phase, buildState.levelIndex, 4, BUILD_LEVELS[buildState.levelIndex].name);
+      }
     },
     keydown(mode, event) {
       if (event.code === "ArrowLeft" || event.code === "KeyA") keys.left = true;
@@ -319,6 +354,16 @@ export function mountPack(showMenu: () => void): {
         if (event.code === "Digit1") fixPick = "Hammer";
         if (event.code === "Digit2") fixPick = "Tape";
         if (event.code === "Digit3") fixPick = "Wrench";
+      }
+      if (mode === "build" && !event.repeat && buildState) {
+        const index = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7"].indexOf(event.code);
+        const piece = index >= 0 ? buildState.pieces[index] : null;
+        if (piece && !piece.placed) buildTap = { x: piece.x, y: piece.y };
+        if (event.code === "Space" && buildState.held) {
+          const held = buildState.pieces.find((item) => item.id === buildState?.held);
+          const slot = buildState.slots.find((item) => item.kind === held?.kind && !item.filled);
+          if (slot) buildTap = { x: slot.x, y: slot.y };
+        }
       }
       if (mode === "dig" && !event.repeat && event.code === "Space" && digState) {
         const tile = digState.tiles.find((item) => !item.open && item.kind !== "rock") ?? digState.tiles.find((item) => !item.open);

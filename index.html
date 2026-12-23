@@ -41,6 +41,10 @@
         Fix Pup
         <small>Pick the right tool and fix the job. 5 jobs.</small>
       </button>
+      <button type="button" id="play-build" class="game-card">
+        Build Pup
+        <small>Build a house, a bridge, and a tower. 5 builds.</small>
+      </button>
       <button type="button" id="play-hero" class="game-card">
         Note Hero
         <small>Tap the notes. 15 songs that get harder.</small>
@@ -413,6 +417,20 @@
         </div>
         <div id="fix-pad">
           <button type="button" id="fix-next" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+    <section id="build" hidden>
+      <header class="slim-head">
+        <button type="button" id="build-games">Games</button>
+        <p id="build-heading">Build Pup</p>
+      </header>
+      <div id="build-board">
+        <div id="build-stage">
+          <canvas id="build-canvas" width="480" height="720" aria-label="Build Pup"></canvas>
+        </div>
+        <div id="build-pad">
+          <button type="button" id="build-next" hidden>Next</button>
         </div>
       </div>
     </section>
