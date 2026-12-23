@@ -165,6 +165,11 @@ button:focus-visible {
 #crane,
 #hero,
 #pups,
+#sky,
+#hose,
+#dig,
+#bay,
+#fix,
 #hat,
 #settings {
   flex: 1 1 auto;
@@ -197,6 +202,11 @@ button:focus-visible {
 #crane[hidden],
 #hero[hidden],
 #pups[hidden],
+#sky[hidden],
+#hose[hidden],
+#dig[hidden],
+#bay[hidden],
+#fix[hidden],
 #hat[hidden],
 #settings[hidden],
 #race-picker[hidden],
@@ -260,6 +270,21 @@ button:focus-visible {
 #pups-next[hidden],
 #pups-pad[hidden],
 #pups-pad button[hidden],
+#sky-next[hidden],
+#sky-pad[hidden],
+#sky-pad button[hidden],
+#hose-next[hidden],
+#hose-pad[hidden],
+#hose-pad button[hidden],
+#dig-next[hidden],
+#dig-pad[hidden],
+#dig-pad button[hidden],
+#bay-next[hidden],
+#bay-pad[hidden],
+#bay-pad button[hidden],
+#fix-next[hidden],
+#fix-pad[hidden],
+#fix-pad button[hidden],
 #hat-next[hidden],
 #hat-pad[hidden],
 #hat-pad button[hidden] {
@@ -649,6 +674,11 @@ button:focus-visible {
 #crane-board,
 #hero-board,
 #pups-board,
+#sky-board,
+#hose-board,
+#dig-board,
+#bay-board,
+#fix-board,
 #hat-board {
   flex: 1 1 auto;
   min-height: 0;
@@ -668,6 +698,11 @@ button:focus-visible {
 #crane-stage,
 #hero-stage,
 #pups-stage,
+#sky-stage,
+#hose-stage,
+#dig-stage,
+#bay-stage,
+#fix-stage,
 #hat-stage {
   flex: 1 1 auto;
   width: 100%;
@@ -686,6 +721,11 @@ button:focus-visible {
 #crane-pad,
 #hero-pad,
 #pups-pad,
+#sky-pad,
+#hose-pad,
+#dig-pad,
+#bay-pad,
+#fix-pad,
 #hat-pad {
   width: 100%;
   display: grid;
@@ -701,6 +741,11 @@ button:focus-visible {
 #crane-next,
 #hero-next,
 #pups-next,
+#sky-next,
+#hose-next,
+#dig-next,
+#bay-next,
+#fix-next,
 #hat-next {
   background: #f2c14e;
 }
@@ -1269,6 +1314,11 @@ button:focus-visible {
 #crane-board,
 #hero-board,
 #pups-board,
+#sky-board,
+#hose-board,
+#dig-board,
+#bay-board,
+#fix-board,
 #hat-board {
     width: 100%;
     flex-direction: row;
@@ -1286,6 +1336,11 @@ button:focus-visible {
 #crane-stage,
 #hero-stage,
 #pups-stage,
+#sky-stage,
+#hose-stage,
+#dig-stage,
+#bay-stage,
+#fix-stage,
 #hat-stage {
     width: auto;
     height: 100%;
@@ -1304,6 +1359,11 @@ button:focus-visible {
 #crane-pad,
 #hero-pad,
 #pups-pad,
+#sky-pad,
+#hose-pad,
+#dig-pad,
+#bay-pad,
+#fix-pad,
 #hat-pad {
     width: min(220px, 34vw);
     align-self: flex-end;
