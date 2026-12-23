@@ -12,11 +12,13 @@ import { drawSky } from "../sky/draw";
 import { SKY_LEVELS, advanceSky, blankSkyInput, createSky, tickSky, type SkyState } from "../sky/sim";
 import { drawBuild } from "../build/draw";
 import { BUILD_LEVELS, advanceBuild, blankBuildInput, createBuild, tickBuild, type BuildState } from "../build/sim";
+import { cardAt, drawAt, drawCards } from "../cards/draw";
+import { CARD_LEVELS, advanceCards, blankCardInput, createCards, tickCards, type CardState } from "../cards/sim";
 import { inside, pauseAt } from "./hud";
 
-export type PackMode = "sky" | "hose" | "dig" | "bay" | "fix" | "build";
+export type PackMode = "sky" | "hose" | "dig" | "bay" | "fix" | "build" | "cards";
 
-const PACK_MODES: PackMode[] = ["sky", "hose", "dig", "bay", "fix", "build"];
+const PACK_MODES: PackMode[] = ["sky", "hose", "dig", "bay", "fix", "build", "cards"];
 
 const TITLES: Record<PackMode, string> = {
   sky: "Sky Pup",
@@ -25,6 +27,7 @@ const TITLES: Record<PackMode, string> = {
   bay: "Bay Pup",
   fix: "Fix Pup",
   build: "Build Pup",
+  cards: "Color Cards",
 };
 
 type Finger = { x0: number; y0: number; x: number; y: number };
@@ -46,7 +49,7 @@ function point(surface: HTMLCanvasElement, event: PointerEvent): { x: number; y:
 }
 
 export function isPackMode(mode: string): mode is PackMode {
-  return mode === "sky" || mode === "hose" || mode === "dig" || mode === "bay" || mode === "fix" || mode === "build";
+  return mode === "sky" || mode === "hose" || mode === "dig" || mode === "bay" || mode === "fix" || mode === "build" || mode === "cards";
 }
 
 export function packTitle(mode: PackMode): string {
@@ -67,7 +70,8 @@ export function mountPack(showMenu: () => void): {
   const bay = canvasOf("bay");
   const fix = canvasOf("fix");
   const build = canvasOf("build");
-  const boards = { sky, hose, dig, bay, fix, build };
+  const cards = canvasOf("cards");
+  const boards = { sky, hose, dig, bay, fix, build, cards };
 
   let skyState: SkyState | null = null;
   let hoseState: HoseState | null = null;
@@ -75,6 +79,7 @@ export function mountPack(showMenu: () => void): {
   let bayState: BayState | null = null;
   let fixState: FixState | null = null;
   let buildState: BuildState | null = null;
+  let cardState: CardState | null = null;
   let acc = 0;
   const keys = { up: false, down: false, left: false, right: false };
   let pause = false;
@@ -83,6 +88,8 @@ export function mountPack(showMenu: () => void): {
   let digTap: { x: number; y: number } | null = null;
   let fixPick: ReturnType<typeof toolAt> = null;
   let buildTap: { x: number; y: number } | null = null;
+  let cardPlay: string | null = null;
+  let cardDraw = false;
   let hoseAim: { x: number; y: number } | null = null;
   const fingers = new Map<number, Finger>();
 
@@ -99,7 +106,7 @@ export function mountPack(showMenu: () => void): {
     if (pad) pad.hidden = live;
     if (next) {
       next.hidden = live;
-      next.textContent = phase === "done" ? "Play again" : levelIndex >= last ? "The last one" : "Next";
+      next.textContent = phase === "done" ? "Play again" : phase === "retry" ? "Try again" : levelIndex >= last ? "The last one" : "Next";
     }
   }
 
@@ -138,6 +145,7 @@ export function mountPack(showMenu: () => void): {
       if (mode === "bay" && bayState) tapBay(at.x, at.y);
       if (mode === "fix" && fixState) tapFix(at.x, at.y);
       if (mode === "build" && buildState) tapBuild(at.x, at.y);
+      if (mode === "cards" && cardState) tapCards(at.x, at.y);
     });
     board.surface.addEventListener("pointermove", (event) => {
       const finger = fingers.get(event.pointerId);
@@ -230,6 +238,25 @@ export function mountPack(showMenu: () => void): {
     if (buildState.phase === "playing") buildTap = { x, y };
   }
 
+  function tapCards(x: number, y: number): void {
+    if (!cardState) return;
+    if (cardState.phase === "clear" || cardState.phase === "retry" || cardState.phase === "done") {
+      cardState = advanceCards(cardState);
+      return;
+    }
+    if (cardState.phase === "paused" || (cardState.phase === "playing" && pauseAt(x, y))) {
+      pause = true;
+      return;
+    }
+    if (cardState.phase !== "playing") return;
+    if (drawAt(x, y)) {
+      cardDraw = true;
+      return;
+    }
+    const index = cardAt(x, y, cardState.player.length);
+    if (index != null) cardPlay = cardState.player[index].id;
+  }
+
   function advance(mode: PackMode): void {
     if (mode === "sky" && skyState) skyState = advanceSky(skyState);
     if (mode === "hose" && hoseState) hoseState = advanceHose(hoseState);
@@ -237,6 +264,7 @@ export function mountPack(showMenu: () => void): {
     if (mode === "bay" && bayState) bayState = advanceBay(bayState);
     if (mode === "fix" && fixState) fixState = advanceFix(fixState);
     if (mode === "build" && buildState) buildState = advanceBuild(buildState);
+    if (mode === "cards" && cardState) cardState = advanceCards(cardState);
   }
 
   for (const mode of PACK_MODES) bind(mode);
@@ -256,6 +284,8 @@ export function mountPack(showMenu: () => void): {
       digTap = null;
       fixPick = null;
       buildTap = null;
+      cardPlay = null;
+      cardDraw = false;
       hoseAim = null;
       fingers.clear();
       keys.up = false;
@@ -268,6 +298,7 @@ export function mountPack(showMenu: () => void): {
       if (mode === "bay") bayState = createBay();
       if (mode === "fix") fixState = createFix();
       if (mode === "build") buildState = createBuild();
+      if (mode === "cards") cardState = createCards();
       const node = section(mode);
       if (node) node.hidden = false;
     },
@@ -312,6 +343,13 @@ export function mountPack(showMenu: () => void): {
           else buildState = tickBuild(buildState, input, STEP_MS);
           buildTap = null;
         }
+        if (mode === "cards" && cardState) {
+          const input = { ...blankCardInput(), playId: cardPlay, draw: cardDraw, pause, confirm };
+          if (input.confirm && (cardState.phase === "clear" || cardState.phase === "retry" || cardState.phase === "done")) cardState = advanceCards(cardState);
+          else cardState = tickCards(cardState, input, STEP_MS);
+          cardPlay = null;
+          cardDraw = false;
+        }
         pause = false;
         confirm = false;
         acc -= STEP_MS;
@@ -341,6 +379,10 @@ export function mountPack(showMenu: () => void): {
         drawBuild(build.gfx, buildState);
         chrome("build", buildState.phase, buildState.levelIndex, 4, BUILD_LEVELS[buildState.levelIndex].name);
       }
+      if (mode === "cards" && cardState) {
+        drawCards(cards.gfx, cardState);
+        chrome("cards", cardState.phase, cardState.levelIndex, 4, CARD_LEVELS[cardState.levelIndex].name);
+      }
     },
     keydown(mode, event) {
       if (event.code === "ArrowLeft" || event.code === "KeyA") keys.left = true;
@@ -354,6 +396,11 @@ export function mountPack(showMenu: () => void): {
         if (event.code === "Digit1") fixPick = "Hammer";
         if (event.code === "Digit2") fixPick = "Tape";
         if (event.code === "Digit3") fixPick = "Wrench";
+      }
+      if (mode === "cards" && !event.repeat && cardState) {
+        const index = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9"].indexOf(event.code);
+        if (index >= 0 && cardState.player[index]) cardPlay = cardState.player[index].id;
+        if (event.code === "Space" || event.code === "KeyD") cardDraw = true;
       }
       if (mode === "build" && !event.repeat && buildState) {
         const index = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7"].indexOf(event.code);
