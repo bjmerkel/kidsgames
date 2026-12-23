@@ -45,6 +45,10 @@
         Build Pup
         <small>Build a house, a bridge, and a tower. 5 builds.</small>
       </button>
+      <button type="button" id="play-cards" class="game-card">
+        Color Cards
+        <small>You versus the computer. 5 cards, 5 rounds.</small>
+      </button>
       <button type="button" id="play-hero" class="game-card">
         Note Hero
         <small>Tap the notes. 15 songs that get harder.</small>
@@ -431,6 +435,20 @@
         </div>
         <div id="build-pad">
           <button type="button" id="build-next" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+    <section id="cards" hidden>
+      <header class="slim-head">
+        <button type="button" id="cards-games">Games</button>
+        <p id="cards-heading">Color Cards</p>
+      </header>
+      <div id="cards-board">
+        <div id="cards-stage">
+          <canvas id="cards-canvas" width="480" height="720" aria-label="Color Cards"></canvas>
+        </div>
+        <div id="cards-pad">
+          <button type="button" id="cards-next" hidden>Next</button>
         </div>
       </div>
     </section>

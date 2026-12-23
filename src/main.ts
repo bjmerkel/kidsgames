@@ -342,7 +342,7 @@ let cam = cameraTop(state.crab.y, state.level.height, VIEW_H);
 let last = performance.now();
 let acc = 0;
 
-type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "hero" | "pups" | "hat" | "sky" | "hose" | "dig" | "bay" | "fix" | "build" | "settings";
+type Mode = "menu" | "crab" | "race" | "fish" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "hero" | "pups" | "hat" | "sky" | "hose" | "dig" | "bay" | "fix" | "build" | "cards" | "settings";
 let mode: Mode = "menu";
 let raceScreen: "select" | "play" = "select";
 let selectedId = "woody";
@@ -626,6 +626,7 @@ function show(next: Mode): void {
     bay: "Bay Pup",
     fix: "Fix Pup",
     build: "Build Pup",
+    cards: "Color Cards",
     tide: "Treasure Tide",
     burst: "Berry Burst",
     hunt: "Word Hunt",
@@ -1565,6 +1566,7 @@ menuCard("#play-dig", "dig");
 menuCard("#play-bay", "bay");
 menuCard("#play-fix", "fix");
 menuCard("#play-build", "build");
+menuCard("#play-cards", "cards");
 menuCard("#play-hero", "hero");
 menuCard("#play-crane", "crane");
 menuCard("#play-maze", "maze");
