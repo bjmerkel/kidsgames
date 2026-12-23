@@ -1,6 +1,6 @@
 # Kids Games
 
-Twenty-two games live here. From the first screen, pick one.
+Twenty-three games live here. From the first screen, pick one.
 
 Emery is awesome.
 
@@ -144,6 +144,12 @@ An arcade shooter. You play a pink axolotl at the bottom of the tank. Bugs line 
 
 The five levels are Skimmer School, Beetle Rows, Dragonfly Dive, Mixed Swarm, and King Beetle. The king takes six bubbles. The score carries from level to level.
 
+## Purple Fish
+
+A purple fish swims up a river to get home. Slide a finger, or use the arrow keys, to swim. Big fish patrol the water. Swim into the reeds to hide until they pass. Later rivers hide snakes in some of the reeds. When a snake shows itself, tap Away, or press Space, to swim away very fast. Rocks sit in the current, so steer around them. Stop on the orange food to eat it. Tap a bubble, or swim into it, to pop it. Eat the food the level asks for, pop the bubbles, and reach the house.
+
+The score carries from river to river. You have 3 lives. A big fish or a snake says try again. The six rivers are Quiet Bend, Reed Bank, Rocky Current, Snake Grass, Bubble Rise, and Home Water. The later rivers add snakes, rocks, faster fish, and more bubbles.
+
 ## Pond Fishing
 
 Each level asks for particular fish. Line the hook up with Left, Right, Up, and Down, then tap Catch. A fish that is not on the list swims away. Catch every fish the level names and the banner says you finished the level. The five ponds are Sunny Shore, Sunfish Bend, Bass Hole, Shady Bank, and Full Creel.
@@ -169,6 +175,7 @@ Then open the local address Vite prints. `npm test` runs the rules. `npm run bui
 - In Hermit Crab Crossing, hold Up, Down, Left, or Right on the picture to keep hopping. Tap Tuck to pull into the shell. Arrow keys or WASD hop one step. A tucked crab is harder to clip. You cannot hop while tucked, and the tuck has to cool down.
 - In Woodland Grand Prix, hold Left or Right, or the left or right side of the picture, to steer. Hold Brake to slow down. Tap Use to spend the item from a yellow box. The button name changes to Acorn, Leaf, or Honey.
 - In Pond Fishing, hold the arrows on the picture to move the hook, then tap Catch for the fish the level asks for.
+- In Purple Fish, slide a finger or use the arrow keys to swim. Hide in the reeds. Tap Away, or press Space, to swim away from a snake. Stop to eat. Tap a bubble to pop it. Pause sits on the picture.
 - In Axolotl Patrol, slide a finger across the tank and the axolotl follows and shoots. Hold Left, Right, or the arrow keys to slide. Hold Bubble or Space to shoot. Pop every diving bug.
 - In Web Rascal, hold Left or Right, hold the street to run right, or tap the street to jump. Tap Web, or a web mark, to shoot a web. You hang on it, then jump.
 - In Capy Swing, tap the picture to jump. Hold Left or Right, or hold the trail, to run. The Jump button works too. Jump into a vine to swing across a river, and jump over the rolling logs.

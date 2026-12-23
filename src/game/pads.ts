@@ -69,6 +69,15 @@ export const WADDLE_SPOTS: readonly PadSpot[] = [
   { name: "pause", label: "Pause", x: 188, y: 28, w: 104, h: 36, tone: "cream", hold: false, pulse: true },
 ];
 
+export const RIVER_SPOTS: readonly PadSpot[] = [
+  { name: "up", label: "Up", x: 78, y: 552, w: 78, h: 48, tone: "cream", hold: true, pulse: false },
+  { name: "left", label: "Left", x: 12, y: 606, w: 78, h: 48, tone: "cream", hold: true, pulse: false },
+  { name: "right", label: "Right", x: 144, y: 606, w: 78, h: 48, tone: "cream", hold: true, pulse: false },
+  { name: "down", label: "Down", x: 78, y: 660, w: 78, h: 48, tone: "cream", hold: true, pulse: false },
+  { name: "dash", label: "Away", x: 292, y: 606, w: 172, h: 96, tone: "gold", hold: false, pulse: true },
+  pauseSpot(),
+];
+
 export const LOOK_SPOTS: readonly PadSpot[] = [chip("hint", "Hint", 16), chip("pause", "Pause", 254)];
 
 export function spotsInside(spots: readonly PadSpot[]): boolean {
