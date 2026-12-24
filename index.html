@@ -49,6 +49,10 @@
         Color Cards
         <small>You versus the computer. 5 cards, 5 rounds.</small>
       </button>
+      <button type="button" id="play-tic" class="game-card">
+        Tic Tac Toe
+        <small>You are X. Play the computer. 5 rounds.</small>
+      </button>
       <button type="button" id="play-hero" class="game-card">
         Note Hero
         <small>Tap the notes. 15 songs that get harder.</small>
@@ -467,6 +471,20 @@
         </div>
         <div id="cards-pad">
           <button type="button" id="cards-next" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+    <section id="tic" hidden>
+      <header class="slim-head">
+        <button type="button" id="tic-games">Games</button>
+        <p id="tic-heading">Tic Tac Toe</p>
+      </header>
+      <div id="tic-board">
+        <div id="tic-stage">
+          <canvas id="tic-canvas" width="480" height="720" aria-label="Tic Tac Toe"></canvas>
+        </div>
+        <div id="tic-pad">
+          <button type="button" id="tic-next" hidden>Next</button>
         </div>
       </div>
     </section>

@@ -1,6 +1,6 @@
 # Kids Games
 
-Thirty games live here. From the first screen, pick one.
+Thirty-one games live here. From the first screen, pick one.
 
 Emery is awesome.
 
@@ -75,6 +75,10 @@ Build something on every level. Tap a piece, then tap its spot. A wrong spot say
 ## Color Cards
 
 A color-and-number card game. You play against the computer. Each side starts with 5 cards. Tap a card that matches the color or the number. If you cannot play, tap Draw. Keys 1 to 9 play a card, and Space or D draws. A wrong card says "Match the color or number." A round you win is 100. If the computer wins, the score stays and you try that round again. Later rounds add Skip, Draw Two, and Wild cards, and the computer plays sharper. The five rounds are Easy Deal, Color Match, Skip Day, Draw Two, and Sharp Play.
+
+## Tic Tac Toe
+
+You play X against the computer. Tap a square, or press 1 to 9. The computer plays O. Three in a row wins the round, and a win is 100. The score carries. A tie or a computer win keeps the score, and you try that round again. The five rounds are First Marks, Take Center, Block It, Win or Block, and Sharp Play. Later rounds block more lines and look further ahead.
 
 ## Note Hero
 
@@ -220,6 +224,7 @@ Then open the local address Vite prints. `npm test` runs the rules. `npm run bui
 - In Fix Pup, tap Hammer, Tape, or Wrench. Keys 1, 2, and 3 pick them too. Pause sits on the picture.
 - In Build Pup, tap a piece, then tap its spot. Keys 1 to 7 pick a piece, and Space places it. Pause sits on the picture.
 - In Color Cards, tap a card that matches the color or the number. Tap Draw if you need a card. Keys 1 to 9 play a card, and Space draws. Pause sits on the picture.
+- In Tic Tac Toe, tap a square or press 1 to 9. You are X, and the computer is O. Pause sits on the picture.
 - In Note Hero, tap a colored lane anywhere on the neck when the note reaches the line. Hold a long note. Keys 1, 2, 3, 4 or D, F, J, K hit the lanes too. Pause sits on the picture.
 - In Yard Crane, drag a finger or use the arrow keys to move the crane. Tap Grab, Drop, or Swing, or press Space. Up and Down move the hook. Pause sits on the picture.
 - In Corn Maze, slide a finger or use the arrow keys to walk. Collect hay bales and bright ice cream cones. Stay away from dark ice cream cones. Pause sits on the picture.
