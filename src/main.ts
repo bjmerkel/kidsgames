@@ -356,7 +356,7 @@ let cam = cameraTop(state.crab.y, state.level.height, VIEW_H);
 let last = performance.now();
 let acc = 0;
 
-type Mode = "menu" | "crab" | "race" | "fish" | "river" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "hero" | "pups" | "hat" | "sky" | "hose" | "dig" | "bay" | "fix" | "build" | "cards" | "tic" | "settings";
+type Mode = "menu" | "crab" | "race" | "fish" | "river" | "axo" | "rascal" | "capy" | "waddle" | "spot" | "burst" | "hunt" | "skate" | "pattern" | "tide" | "escape" | "hangman" | "breaker" | "maze" | "crane" | "hero" | "pups" | "hat" | "sky" | "hose" | "dig" | "bay" | "fix" | "build" | "cards" | "tic" | "jar" | "settings";
 let mode: Mode = "menu";
 let raceScreen: "select" | "play" = "select";
 let selectedId = "woody";
@@ -657,6 +657,7 @@ function show(next: Mode): void {
     build: "Build Pup",
     cards: "Color Cards",
     tic: "Tic Tac Toe",
+    jar: "Melon Jar",
     tide: "Treasure Tide",
     burst: "Berry Burst",
     hunt: "Word Hunt",
@@ -1649,6 +1650,7 @@ menuCard("#play-fix", "fix");
 menuCard("#play-build", "build");
 menuCard("#play-cards", "cards");
 menuCard("#play-tic", "tic");
+menuCard("#play-jar", "jar");
 menuCard("#play-hero", "hero");
 menuCard("#play-crane", "crane");
 menuCard("#play-maze", "maze");

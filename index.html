@@ -53,6 +53,10 @@
         Tic Tac Toe
         <small>You are X. Play the computer. 5 rounds.</small>
       </button>
+      <button type="button" id="play-jar" class="game-card">
+        Melon Jar
+        <small>Drop fruit and merge the same ones. 5 jars.</small>
+      </button>
       <button type="button" id="play-hero" class="game-card">
         Note Hero
         <small>Tap the notes. 15 songs that get harder.</small>
@@ -485,6 +489,20 @@
         </div>
         <div id="tic-pad">
           <button type="button" id="tic-next" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+    <section id="jar" hidden>
+      <header class="slim-head">
+        <button type="button" id="jar-games">Games</button>
+        <p id="jar-heading">Melon Jar</p>
+      </header>
+      <div id="jar-board">
+        <div id="jar-stage">
+          <canvas id="jar-canvas" width="480" height="720" aria-label="Melon Jar"></canvas>
+        </div>
+        <div id="jar-pad">
+          <button type="button" id="jar-next" hidden>Next</button>
         </div>
       </div>
     </section>

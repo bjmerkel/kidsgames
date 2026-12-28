@@ -1,6 +1,6 @@
 # Kids Games
 
-Thirty-one games live here. From the first screen, pick one.
+Thirty-two games live here. From the first screen, pick one.
 
 Emery is awesome.
 
@@ -79,6 +79,10 @@ A color-and-number card game. You play against the computer. Each side starts wi
 ## Tic Tac Toe
 
 You play X against the computer. Tap a square, or press 1 to 9. The computer plays O. Three in a row wins the round, and a win is 100. The score carries. A tie or a computer win keeps the score, and you try that round again. The five rounds are First Marks, Take Center, Block It, Win or Block, and Sharp Play. Later rounds block more lines and look further ahead.
+
+## Melon Jar
+
+Drop fruit into the jar. Slide a finger, or use Left and Right, to aim, then let go or press Space to drop. Two of the same fruit merge into the next bigger fruit. The fruits are Cherry, Berry, Grapes, Orange, Apple, Peach, Melon, and Watermelon. Push left and Push right on the picture nudge the pile. A merge adds points. Making the fruit the jar asks for is 100, and the score carries. If fruit stays above the line, the score stays and you try that jar again. The five jars are Wide Jar, Berry Jar, Tall Pile, Quick Drop, and Watermelon. Later jars are smaller, and Quick Drop sends fruit sooner.
 
 ## Note Hero
 
@@ -225,6 +229,7 @@ Then open the local address Vite prints. `npm test` runs the rules. `npm run bui
 - In Build Pup, tap a piece, then tap its spot. Keys 1 to 7 pick a piece, and Space places it. Pause sits on the picture.
 - In Color Cards, tap a card that matches the color or the number. Tap Draw if you need a card. Keys 1 to 9 play a card, and Space draws. Pause sits on the picture.
 - In Tic Tac Toe, tap a square or press 1 to 9. You are X, and the computer is O. Pause sits on the picture.
+- In Melon Jar, slide a finger to aim and let go to drop. Left and Right aim too, and Space drops. Tap Left or Right on the picture to push the pile. Pause sits on the picture.
 - In Note Hero, tap a colored lane anywhere on the neck when the note reaches the line. Hold a long note. Keys 1, 2, 3, 4 or D, F, J, K hit the lanes too. Pause sits on the picture.
 - In Yard Crane, drag a finger or use the arrow keys to move the crane. Tap Grab, Drop, or Swing, or press Space. Up and Down move the hook. Pause sits on the picture.
 - In Corn Maze, slide a finger or use the arrow keys to walk. Collect hay bales and bright ice cream cones. Stay away from dark ice cream cones. Pause sits on the picture.
