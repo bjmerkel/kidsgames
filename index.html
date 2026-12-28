@@ -57,6 +57,10 @@
         Melon Jar
         <small>Drop fruit and merge the same ones. 5 jars.</small>
       </button>
+      <button type="button" id="play-song" class="game-card">
+        Body Song
+        <small>Tap head, shoulders, knees, and toes. 5 songs.</small>
+      </button>
       <button type="button" id="play-hero" class="game-card">
         Note Hero
         <small>Tap the notes. 15 songs that get harder.</small>
@@ -489,6 +493,20 @@
         </div>
         <div id="tic-pad">
           <button type="button" id="tic-next" hidden>Next</button>
+        </div>
+      </div>
+    </section>
+    <section id="song" hidden>
+      <header class="slim-head">
+        <button type="button" id="song-games">Games</button>
+        <p id="song-heading">Body Song</p>
+      </header>
+      <div id="song-board">
+        <div id="song-stage">
+          <canvas id="song-canvas" width="480" height="720" aria-label="Body Song"></canvas>
+        </div>
+        <div id="song-pad">
+          <button type="button" id="song-next" hidden>Next</button>
         </div>
       </div>
     </section>
