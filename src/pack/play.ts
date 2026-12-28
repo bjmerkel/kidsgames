@@ -18,11 +18,13 @@ import { cellAt, drawTic } from "../tic/draw";
 import { TIC_LEVELS, advanceTic, blankTicInput, createTic, tickTic, type TicState } from "../tic/sim";
 import { drawJar, pushAt } from "../jar/draw";
 import { JAR_LEVELS, advanceJar, blankJarInput, createJar, tickJar, type JarState } from "../jar/sim";
+import { drawSong } from "../song/draw";
+import { KEY_PARTS, SONG_LEVELS, advanceSong, blankSongInput, createSong, partAt, tickSong, type BodyPart, type SongState } from "../song/sim";
 import { inside, pauseAt } from "./hud";
 
-export type PackMode = "sky" | "hose" | "dig" | "bay" | "fix" | "build" | "cards" | "tic" | "jar";
+export type PackMode = "sky" | "hose" | "dig" | "bay" | "fix" | "build" | "cards" | "tic" | "jar" | "song";
 
-const PACK_MODES: PackMode[] = ["sky", "hose", "dig", "bay", "fix", "build", "cards", "tic", "jar"];
+const PACK_MODES: PackMode[] = ["sky", "hose", "dig", "bay", "fix", "build", "cards", "tic", "jar", "song"];
 
 const TITLES: Record<PackMode, string> = {
   sky: "Sky Pup",
@@ -34,6 +36,7 @@ const TITLES: Record<PackMode, string> = {
   cards: "Color Cards",
   tic: "Tic Tac Toe",
   jar: "Melon Jar",
+  song: "Body Song",
 };
 
 type Finger = { x0: number; y0: number; x: number; y: number };
@@ -55,7 +58,7 @@ function point(surface: HTMLCanvasElement, event: PointerEvent): { x: number; y:
 }
 
 export function isPackMode(mode: string): mode is PackMode {
-  return mode === "sky" || mode === "hose" || mode === "dig" || mode === "bay" || mode === "fix" || mode === "build" || mode === "cards" || mode === "tic" || mode === "jar";
+  return mode === "sky" || mode === "hose" || mode === "dig" || mode === "bay" || mode === "fix" || mode === "build" || mode === "cards" || mode === "tic" || mode === "jar" || mode === "song";
 }
 
 export function packTitle(mode: PackMode): string {
@@ -79,7 +82,8 @@ export function mountPack(showMenu: () => void): {
   const cards = canvasOf("cards");
   const tic = canvasOf("tic");
   const jar = canvasOf("jar");
-  const boards = { sky, hose, dig, bay, fix, build, cards, tic, jar };
+  const song = canvasOf("song");
+  const boards = { sky, hose, dig, bay, fix, build, cards, tic, jar, song };
 
   let skyState: SkyState | null = null;
   let hoseState: HoseState | null = null;
@@ -90,6 +94,7 @@ export function mountPack(showMenu: () => void): {
   let cardState: CardState | null = null;
   let ticState: TicState | null = null;
   let jarState: JarState | null = null;
+  let songState: SongState | null = null;
   let acc = 0;
   const keys = { up: false, down: false, left: false, right: false };
   let pause = false;
@@ -105,6 +110,8 @@ export function mountPack(showMenu: () => void): {
   let jarDrop = false;
   let jarPush: -1 | 0 | 1 = 0;
   let jarHeld = false;
+  let songPart: BodyPart | null = null;
+  let songSaid = "";
   let hoseAim: { x: number; y: number } | null = null;
   const fingers = new Map<number, Finger>();
 
@@ -163,6 +170,7 @@ export function mountPack(showMenu: () => void): {
       if (mode === "cards" && cardState) tapCards(at.x, at.y);
       if (mode === "tic" && ticState) tapTic(at.x, at.y);
       if (mode === "jar" && jarState) tapJar(at.x, at.y);
+      if (mode === "song" && songState) tapSong(at.x, at.y);
     });
     board.surface.addEventListener("pointermove", (event) => {
       const finger = fingers.get(event.pointerId);
@@ -314,6 +322,30 @@ export function mountPack(showMenu: () => void): {
     jarAim = x;
   }
 
+  function speak(text: string): void {
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    synth.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 0.9;
+    synth.speak(utter);
+  }
+
+  function tapSong(x: number, y: number): void {
+    if (!songState) return;
+    if (songState.phase === "clear" || songState.phase === "done") {
+      songState = advanceSong(songState);
+      songSaid = "";
+      return;
+    }
+    if (songState.phase === "paused" || (songState.phase === "playing" && pauseAt(x, y))) {
+      pause = true;
+      return;
+    }
+    if (songState.phase !== "playing") return;
+    songPart = partAt(x, y, songState.part);
+  }
+
   function advance(mode: PackMode): void {
     if (mode === "sky" && skyState) skyState = advanceSky(skyState);
     if (mode === "hose" && hoseState) hoseState = advanceHose(hoseState);
@@ -324,6 +356,10 @@ export function mountPack(showMenu: () => void): {
     if (mode === "cards" && cardState) cardState = advanceCards(cardState);
     if (mode === "tic" && ticState) ticState = advanceTic(ticState);
     if (mode === "jar" && jarState) jarState = advanceJar(jarState);
+    if (mode === "song" && songState) {
+      songState = advanceSong(songState);
+      songSaid = "";
+    }
   }
 
   for (const mode of PACK_MODES) bind(mode);
@@ -350,6 +386,8 @@ export function mountPack(showMenu: () => void): {
       jarDrop = false;
       jarPush = 0;
       jarHeld = false;
+      songPart = null;
+      songSaid = "";
       hoseAim = null;
       fingers.clear();
       keys.up = false;
@@ -365,6 +403,7 @@ export function mountPack(showMenu: () => void): {
       if (mode === "cards") cardState = createCards();
       if (mode === "tic") ticState = createTic();
       if (mode === "jar") jarState = createJar();
+      if (mode === "song") songState = createSong();
       const node = section(mode);
       if (node) node.hidden = false;
     },
@@ -430,6 +469,18 @@ export function mountPack(showMenu: () => void): {
           jarDrop = false;
           jarPush = 0;
         }
+        if (mode === "song" && songState) {
+          const input = { ...blankSongInput(), part: songPart, pause, confirm };
+          if (input.confirm && (songState.phase === "clear" || songState.phase === "done")) {
+            songState = advanceSong(songState);
+            songSaid = "";
+          } else songState = tickSong(songState, input, STEP_MS);
+          songPart = null;
+          if (songState.phase === "playing" && songState.part !== songSaid) {
+            songSaid = songState.part;
+            speak(songState.part);
+          }
+        }
         pause = false;
         confirm = false;
         acc -= STEP_MS;
@@ -471,6 +522,10 @@ export function mountPack(showMenu: () => void): {
         drawJar(jar.gfx, jarState);
         chrome("jar", jarState.phase, jarState.levelIndex, 4, JAR_LEVELS[jarState.levelIndex].name);
       }
+      if (mode === "song" && songState) {
+        drawSong(song.gfx, songState);
+        chrome("song", songState.phase, songState.levelIndex, 4, SONG_LEVELS[songState.levelIndex].name);
+      }
     },
     keydown(mode, event) {
       if (event.code === "ArrowLeft" || event.code === "KeyA") keys.left = true;
@@ -495,6 +550,10 @@ export function mountPack(showMenu: () => void): {
         if (index >= 0) ticCell = index;
       }
       if (mode === "jar" && !event.repeat && event.code === "Space") jarDrop = true;
+      if (mode === "song" && !event.repeat) {
+        const index = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8"].indexOf(event.code);
+        if (index >= 0) songPart = KEY_PARTS[index];
+      }
       if (mode === "build" && !event.repeat && buildState) {
         const index = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7"].indexOf(event.code);
         const piece = index >= 0 ? buildState.pieces[index] : null;
