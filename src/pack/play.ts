@@ -16,11 +16,13 @@ import { cardAt, drawAt, drawCards } from "../cards/draw";
 import { CARD_LEVELS, advanceCards, blankCardInput, createCards, tickCards, type CardState } from "../cards/sim";
 import { cellAt, drawTic } from "../tic/draw";
 import { TIC_LEVELS, advanceTic, blankTicInput, createTic, tickTic, type TicState } from "../tic/sim";
+import { drawJar, pushAt } from "../jar/draw";
+import { JAR_LEVELS, advanceJar, blankJarInput, createJar, tickJar, type JarState } from "../jar/sim";
 import { inside, pauseAt } from "./hud";
 
-export type PackMode = "sky" | "hose" | "dig" | "bay" | "fix" | "build" | "cards" | "tic";
+export type PackMode = "sky" | "hose" | "dig" | "bay" | "fix" | "build" | "cards" | "tic" | "jar";
 
-const PACK_MODES: PackMode[] = ["sky", "hose", "dig", "bay", "fix", "build", "cards", "tic"];
+const PACK_MODES: PackMode[] = ["sky", "hose", "dig", "bay", "fix", "build", "cards", "tic", "jar"];
 
 const TITLES: Record<PackMode, string> = {
   sky: "Sky Pup",
@@ -31,6 +33,7 @@ const TITLES: Record<PackMode, string> = {
   build: "Build Pup",
   cards: "Color Cards",
   tic: "Tic Tac Toe",
+  jar: "Melon Jar",
 };
 
 type Finger = { x0: number; y0: number; x: number; y: number };
@@ -52,7 +55,7 @@ function point(surface: HTMLCanvasElement, event: PointerEvent): { x: number; y:
 }
 
 export function isPackMode(mode: string): mode is PackMode {
-  return mode === "sky" || mode === "hose" || mode === "dig" || mode === "bay" || mode === "fix" || mode === "build" || mode === "cards" || mode === "tic";
+  return mode === "sky" || mode === "hose" || mode === "dig" || mode === "bay" || mode === "fix" || mode === "build" || mode === "cards" || mode === "tic" || mode === "jar";
 }
 
 export function packTitle(mode: PackMode): string {
@@ -75,7 +78,8 @@ export function mountPack(showMenu: () => void): {
   const build = canvasOf("build");
   const cards = canvasOf("cards");
   const tic = canvasOf("tic");
-  const boards = { sky, hose, dig, bay, fix, build, cards, tic };
+  const jar = canvasOf("jar");
+  const boards = { sky, hose, dig, bay, fix, build, cards, tic, jar };
 
   let skyState: SkyState | null = null;
   let hoseState: HoseState | null = null;
@@ -85,6 +89,7 @@ export function mountPack(showMenu: () => void): {
   let buildState: BuildState | null = null;
   let cardState: CardState | null = null;
   let ticState: TicState | null = null;
+  let jarState: JarState | null = null;
   let acc = 0;
   const keys = { up: false, down: false, left: false, right: false };
   let pause = false;
@@ -96,6 +101,10 @@ export function mountPack(showMenu: () => void): {
   let cardPlay: string | null = null;
   let cardDraw = false;
   let ticCell: number | null = null;
+  let jarAim: number | null = null;
+  let jarDrop = false;
+  let jarPush: -1 | 0 | 1 = 0;
+  let jarHeld = false;
   let hoseAim: { x: number; y: number } | null = null;
   const fingers = new Map<number, Finger>();
 
@@ -153,6 +162,7 @@ export function mountPack(showMenu: () => void): {
       if (mode === "build" && buildState) tapBuild(at.x, at.y);
       if (mode === "cards" && cardState) tapCards(at.x, at.y);
       if (mode === "tic" && ticState) tapTic(at.x, at.y);
+      if (mode === "jar" && jarState) tapJar(at.x, at.y);
     });
     board.surface.addEventListener("pointermove", (event) => {
       const finger = fingers.get(event.pointerId);
@@ -164,10 +174,15 @@ export function mountPack(showMenu: () => void): {
         hoseAim = at;
         spray = true;
       }
+      if (mode === "jar" && jarHeld && jarState?.phase === "playing") jarAim = at.x;
     });
     const end = (event: PointerEvent) => {
       fingers.delete(event.pointerId);
       if (mode === "hose") spray = false;
+      if (mode === "jar" && jarHeld) {
+        jarHeld = false;
+        jarDrop = true;
+      }
     };
     board.surface.addEventListener("pointerup", end);
     board.surface.addEventListener("pointercancel", end);
@@ -279,6 +294,26 @@ export function mountPack(showMenu: () => void): {
     if (cell != null) ticCell = cell;
   }
 
+  function tapJar(x: number, y: number): void {
+    if (!jarState) return;
+    if (jarState.phase === "clear" || jarState.phase === "retry" || jarState.phase === "done") {
+      jarState = advanceJar(jarState);
+      return;
+    }
+    if (jarState.phase === "paused" || (jarState.phase === "playing" && pauseAt(x, y))) {
+      pause = true;
+      return;
+    }
+    if (jarState.phase !== "playing") return;
+    const push = pushAt(x, y);
+    if (push !== 0) {
+      jarPush = push;
+      return;
+    }
+    jarHeld = true;
+    jarAim = x;
+  }
+
   function advance(mode: PackMode): void {
     if (mode === "sky" && skyState) skyState = advanceSky(skyState);
     if (mode === "hose" && hoseState) hoseState = advanceHose(hoseState);
@@ -288,6 +323,7 @@ export function mountPack(showMenu: () => void): {
     if (mode === "build" && buildState) buildState = advanceBuild(buildState);
     if (mode === "cards" && cardState) cardState = advanceCards(cardState);
     if (mode === "tic" && ticState) ticState = advanceTic(ticState);
+    if (mode === "jar" && jarState) jarState = advanceJar(jarState);
   }
 
   for (const mode of PACK_MODES) bind(mode);
@@ -310,6 +346,10 @@ export function mountPack(showMenu: () => void): {
       cardPlay = null;
       cardDraw = false;
       ticCell = null;
+      jarAim = null;
+      jarDrop = false;
+      jarPush = 0;
+      jarHeld = false;
       hoseAim = null;
       fingers.clear();
       keys.up = false;
@@ -324,6 +364,7 @@ export function mountPack(showMenu: () => void): {
       if (mode === "build") buildState = createBuild();
       if (mode === "cards") cardState = createCards();
       if (mode === "tic") ticState = createTic();
+      if (mode === "jar") jarState = createJar();
       const node = section(mode);
       if (node) node.hidden = false;
     },
@@ -381,6 +422,14 @@ export function mountPack(showMenu: () => void): {
           else ticState = tickTic(ticState, input, STEP_MS);
           ticCell = null;
         }
+        if (mode === "jar" && jarState) {
+          const keyAim = jarState.aimX + ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) * 8;
+          const input = { ...blankJarInput(), aimX: jarAim ?? (keys.left || keys.right ? keyAim : null), drop: jarDrop, push: jarPush, pause, confirm };
+          if (input.confirm && (jarState.phase === "clear" || jarState.phase === "retry" || jarState.phase === "done")) jarState = advanceJar(jarState);
+          else jarState = tickJar(jarState, input, STEP_MS);
+          jarDrop = false;
+          jarPush = 0;
+        }
         pause = false;
         confirm = false;
         acc -= STEP_MS;
@@ -418,6 +467,10 @@ export function mountPack(showMenu: () => void): {
         drawTic(tic.gfx, ticState);
         chrome("tic", ticState.phase, ticState.levelIndex, 4, TIC_LEVELS[ticState.levelIndex].name);
       }
+      if (mode === "jar" && jarState) {
+        drawJar(jar.gfx, jarState);
+        chrome("jar", jarState.phase, jarState.levelIndex, 4, JAR_LEVELS[jarState.levelIndex].name);
+      }
     },
     keydown(mode, event) {
       if (event.code === "ArrowLeft" || event.code === "KeyA") keys.left = true;
@@ -441,6 +494,7 @@ export function mountPack(showMenu: () => void): {
         const index = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9"].indexOf(event.code);
         if (index >= 0) ticCell = index;
       }
+      if (mode === "jar" && !event.repeat && event.code === "Space") jarDrop = true;
       if (mode === "build" && !event.repeat && buildState) {
         const index = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7"].indexOf(event.code);
         const piece = index >= 0 ? buildState.pieces[index] : null;
